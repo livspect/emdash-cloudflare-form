@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-//#region src/i18n.ts
+// src/i18n.ts
 /** Supported languages, in the order shown in the settings dropdown. */
 const LANGS = ["en", "ja"];
 function isLang(v) {
@@ -480,8 +480,7 @@ function renderEmail(templateId, input, custom) {
 	}
 	return (templateId && TEMPLATES[templateId] || branded)(input);
 }
-//#endregion
-//#region src/sandbox-entry.ts
+// src/sandbox-entry.ts
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const DEFAULT_BINDING = "EMAIL";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1067,5 +1066,4 @@ var sandbox_entry_default = { routes: {
 	},
 	admin: { handler: handleAdmin }
 } };
-//#endregion
 export { sandbox_entry_default as default, parseFrom, toSendAddress };
