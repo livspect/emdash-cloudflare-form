@@ -27,7 +27,7 @@ form-submission endpoint and sends its own branded notifications.
 
 ## Requirements
 
-- EmDash **0.19.0+** (see [Compatibility](#compatibility)), hosted on **Cloudflare Workers**.
+- EmDash **1.8.0+** within 1.x (see [Compatibility](#compatibility)), hosted on **Cloudflare Workers**. Sites on older EmDash stay on `1.0.x`.
 - A `send_email` binding in `wrangler.jsonc`:
   ```jsonc
   { "send_email": [{ "name": "EMAIL" }] }
@@ -44,6 +44,7 @@ land in a new major version, so `^1.0.0` picks up every 1.x fix and feature.
 
 | Plugin | EmDash (`peerDependencies`) | Tested on |
 |---|---|---|
+| 1.1.x | `>=1.8.0 <2.0.0` | 1.8.0 (typecheck / tests / build) |
 | 1.0.x | `>=0.19.0 <2.0.0` | 0.27.0, 1.4.0 (published on npm as `@livspect/emdash-cloudflare-form`) |
 | 0.7.x | `>=0.19.0 <2.0.0` | 0.27.0, 1.4.0 (GitHub install only) |
 | 0.6.x | `>=0.19.0` | 0.27.0 |
@@ -216,11 +217,9 @@ Minimal example:
 ## Releasing
 
 1. Bump `version` in `package.json` and in the descriptor in `src/index.ts`.
-2. Rebuild and commit `dist/` (`npm run build`); it stays committed so GitHub
-   installs keep working.
-   If dependencies changed, regenerate `package-lock.json` with the npm version
-   pinned in the workflow, from a clean directory:
-   `npx npm@11.19.1 install --package-lock-only` (copy only `package.json` there).
+2. Rebuild and commit `dist/` (`pnpm build`); it stays committed so GitHub
+   installs keep working. Dependencies are managed with pnpm (the version in
+   `packageManager`); commit `pnpm-lock.yaml`.
 3. Merge to `main`, then push a `vX.Y.Z` tag. The `Publish to npm` workflow
    checks the tag against `package.json`, rebuilds, verifies `dist/` and
    publishes with npm trusted publishing.

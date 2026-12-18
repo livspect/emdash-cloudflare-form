@@ -1,6 +1,26 @@
+/**
+ * Sandbox entrypoint for emdash-cloudflare-form.
+ *
+ * Routes:
+ *   - `submit`  (public) — verify Turnstile, validate fields, store the
+ *                          submission, send a branded HTML notification to
+ *                          the site owner + an auto-reply to the submitter,
+ *                          all via the Cloudflare Email Sending binding.
+ *   - `config`  (public) — expose the public form config (Turnstile site key,
+ *                          field definitions, confirmation message, language)
+ *                          so the site can render the form dynamically.
+ *   - `admin`            — Block Kit settings page + submissions list.
+ *
+ * Runtime config lives in the plugin KV (set on the settings page). The host
+ * Worker must declare a `send_email` binding (default name `EMAIL`); the
+ * plugin must run in-process (`plugins:`), not `sandboxed:`, so the binding
+ * is in scope.
+ *
+ * All human-readable text comes from `src/i18n.ts`, selected by the runtime
+ * "Language" setting (default English) which drives both the admin UI and the
+ * customer-facing output.
+ */
 import { PluginContext, SandboxedRouteContext } from "emdash/plugin";
-
-//#region src/i18n.d.ts
 /**
  * i18n for emdash-cloudflare-form.
  *
@@ -23,14 +43,12 @@ interface FieldDef {
   required?: boolean;
   options?: string[];
 }
-//#endregion
-//#region src/sandbox-entry.d.ts
 type FromAddress = {
   email: string;
   name?: string;
 };
 /** `addr` または `Name <addr>` を解釈する（テスト用に export） */
-declare function parseFrom(input: string): FromAddress | null;
+export declare function parseFrom(input: string): FromAddress | null;
 /**
  * Cloudflare Email Sending の宛先型。workers-types の EmailAddress は
  * name が**必須**なので、表示名が無い場合はオブジェクトではなく
@@ -43,7 +61,7 @@ type EmailAddress = {
   name: string;
 };
 /** parseFrom の結果を binding が受け付ける形（文字列 or name 必須オブジェクト）に変換する（テスト用に export） */
-declare function toSendAddress(parsed: FromAddress, fallbackName?: string): string | EmailAddress;
+export declare function toSendAddress(parsed: FromAddress, fallbackName?: string): string | EmailAddress;
 declare function handleSubmit(routeCtx: SandboxedRouteContext, ctx: PluginContext): Promise<{
   ok: boolean;
   error: string;
@@ -55,10 +73,10 @@ declare function handleSubmit(routeCtx: SandboxedRouteContext, ctx: PluginContex
   field: string;
   message?: undefined;
 } | {
-  ok: boolean;
-  message: string | undefined;
   error?: undefined;
   field?: undefined;
+  ok: boolean;
+  message: string | undefined;
 }>;
 declare function handleConfig(_routeCtx: SandboxedRouteContext, ctx: PluginContext): Promise<{
   language: Lang;
@@ -67,24 +85,6 @@ declare function handleConfig(_routeCtx: SandboxedRouteContext, ctx: PluginConte
   fields: FieldDef[];
 }>;
 declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext): Promise<{
-  blocks: ({
-    type: string;
-    text: string;
-    blockId?: undefined;
-    columns?: undefined;
-    rows?: undefined;
-  } | {
-    type: string;
-    blockId: string;
-    columns: {
-      key: string;
-      label: string;
-      format: string;
-    }[];
-    rows: Record<string, unknown>[];
-    text?: undefined;
-  })[];
-} | {
   blocks: ({
     type: string;
     text: string;
@@ -133,33 +133,36 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
       required: boolean;
       options?: undefined;
     } | {
+      multiline?: undefined;
+      required?: undefined;
       type: string;
       action_id: string;
       label: string;
       placeholder: string;
       initial_value?: undefined;
-      multiline?: undefined;
-      required?: undefined;
       options?: undefined;
     } | {
+      multiline?: undefined;
+      required?: undefined;
+      placeholder?: undefined;
       type: string;
       action_id: string;
       label: string;
       initial_value: boolean;
-      placeholder?: undefined;
-      multiline?: undefined;
-      required?: undefined;
       options?: undefined;
     } | {
+      multiline?: undefined;
+      required?: undefined;
+      placeholder?: undefined;
       type: string;
       action_id: string;
       label: string;
       initial_value: string;
-      placeholder?: undefined;
-      multiline?: undefined;
-      required?: undefined;
       options?: undefined;
     } | {
+      multiline?: undefined;
+      required?: undefined;
+      placeholder?: undefined;
       type: string;
       action_id: string;
       label: string;
@@ -168,11 +171,26 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
         value: string;
         label: string;
       }[];
-      placeholder?: undefined;
-      multiline?: undefined;
-      required?: undefined;
     })[];
     text?: undefined;
+  })[];
+} | {
+  blocks: ({
+    type: string;
+    text: string;
+    blockId?: undefined;
+    columns?: undefined;
+    rows?: undefined;
+  } | {
+    text?: undefined;
+    type: string;
+    blockId: string;
+    columns: {
+      key: string;
+      label: string;
+      format: string;
+    }[];
+    rows: Record<string, unknown>[];
   })[];
 }>;
 declare const _default: {
@@ -190,5 +208,4 @@ declare const _default: {
     };
   };
 };
-//#endregion
-export { _default as default, parseFrom, toSendAddress };
+export { _default as default };

@@ -1,8 +1,8 @@
-//#region src/index.ts
+// src/index.ts
 function cloudflareForm() {
 	return {
 		id: "cf-form",
-		version: "1.0.0",
+		version: "1.1.0",
 		format: "standard",
 		entrypoint: "@livspect/emdash-cloudflare-form/sandbox",
 		adminPages: [{
@@ -17,5 +17,4 @@ function cloudflareForm() {
 		storage: { submissions: { indexes: ["createdAt"] } }
 	};
 }
-//#endregion
 export { cloudflareForm, cloudflareForm as default };
