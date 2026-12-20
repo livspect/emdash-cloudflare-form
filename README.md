@@ -72,7 +72,6 @@ plugin configuration changes are needed:
 
 ```sh
 pnpm add @livspect/emdash-cloudflare-form
-# or: npm i @livspect/emdash-cloudflare-form
 ```
 
 ### Migrating from a GitHub install (0.7.x and earlier)
