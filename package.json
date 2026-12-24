@@ -43,12 +43,12 @@
   "author": "Yushi Matsui <https://github.com/tmyuu>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tmyuu/emdash-cloudflare-form.git"
+    "url": "git+https://github.com/livspect/emdash-cloudflare-form.git"
   },
   "bugs": {
-    "url": "https://github.com/tmyuu/emdash-cloudflare-form/issues"
+    "url": "https://github.com/livspect/emdash-cloudflare-form/issues"
   },
-  "homepage": "https://github.com/tmyuu/emdash-cloudflare-form#readme",
+  "homepage": "https://github.com/livspect/emdash-cloudflare-form#readme",
   "peerDependencies": {
     "emdash": ">=1.8.0 <2.0.0"
   },

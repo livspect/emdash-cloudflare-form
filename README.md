@@ -5,7 +5,7 @@ EmDash CMS plugin (standard format): a **contact / inquiry form backend** with
 delivered through the native [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/)
 Workers binding — **no API token, no SMTP, no external SaaS.**
 
-Companion to [`@livspect/emdash-cloudflare-email`](https://github.com/tmyuu/emdash-cloudflare-email):
+Companion to [`@livspect/emdash-cloudflare-email`](https://github.com/livspect/emdash-cloudflare-email):
 that plugin delivers EmDash's own system email; this one owns a public
 form-submission endpoint and sends its own branded notifications.
 
@@ -80,7 +80,7 @@ Up to 0.7.x the plugin was installed straight from GitHub under the unscoped
 name `emdash-cloudflare-form`. From 1.0.0 it is published on npm as `@livspect/emdash-cloudflare-form`, and
 the plugin locates its sandbox entry by that name, so update every reference:
 
-1. `package.json`: replace the `"emdash-cloudflare-form": "github:tmyuu/emdash-cloudflare-form#v…"`
+1. `package.json`: replace the `"emdash-cloudflare-form": "github:livspect/emdash-cloudflare-form#v…"`
    dependency with `"@livspect/emdash-cloudflare-form": "^1.0.0"`. If the package is listed under
    `pnpm.onlyBuiltDependencies`, remove it — the npm tarball ships a built `dist/`.
 2. `astro.config.mjs`: import from `@livspect/emdash-cloudflare-form`, and rename any Vite
