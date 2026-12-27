@@ -52,6 +52,18 @@ export interface RenderInput {
   submitterName?: string;
   /** Inquiry category, shown as a sub-label on the notification. */
   category?: string;
+  /** The auto-reply leaves out everything the submitter typed. */
+  omitInput?: boolean;
+  /** The auto-reply delivers a document (a link) instead of the usual text. */
+  document?: DocumentReply;
+}
+
+export interface DocumentReply {
+  url: string;
+  heading: string;
+  /** Plain text; line breaks via "\n". */
+  body: string;
+  buttonLabel: string;
 }
 
 export type TemplateFn = (input: RenderInput) => { html: string; text: string };
@@ -131,6 +143,23 @@ function messageBox(font: string, message: string): string {
   return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:16px;font-family:${font};font-size:14px;line-height:1.9;color:#1e293b;white-space:pre-wrap;">${escapeHtml(message)}</div>`;
 }
 
+/** Auto-reply paragraph as HTML: the document text, or the locale text. */
+function autoreplyHtml(input: RenderInput): string {
+  const t = getLocale(input.lang).email;
+  if (input.document) return input.document.body.split("\n").map((l) => escapeHtml(l)).join("<br>");
+  return input.omitInput ? t.autoreplyBodyHtmlNoInput : t.autoreplyBodyHtml;
+}
+
+function headingOf(input: RenderInput): string {
+  const t = getLocale(input.lang).email;
+  if (input.kind === "notify") return t.notifyHeading;
+  return input.document?.heading ?? t.autoreplyHeading;
+}
+
+function documentButton(accent: string, font: string, doc: DocumentReply): string {
+  return `<p style="margin:0 0 18px;"><a href="${escapeHtml(doc.url)}" style="display:inline-block;padding:12px 28px;background:${accent};border-radius:4px;color:#ffffff;font-family:${font};font-size:14px;font-weight:bold;text-decoration:none;">${escapeHtml(doc.buttonLabel)}</a></p>`;
+}
+
 /** The default branded design. */
 const branded: TemplateFn = (input) => {
   const loc = getLocale(input.lang);
@@ -147,10 +176,10 @@ ${input.message ? `<p style="margin:22px 0 6px;font-family:${font};font-size:13p
 </td></tr>`;
   } else {
     inner = `<tr><td style="padding:28px;">
-<h1 style="margin:0 0 16px;font-family:${font};font-size:18px;color:#0f172a;">${escapeHtml(loc.email.autoreplyHeading)}</h1>
+<h1 style="margin:0 0 16px;font-family:${font};font-size:18px;color:#0f172a;">${escapeHtml(headingOf(input))}</h1>
 ${input.submitterName ? `<p style="margin:0 0 14px;font-family:${font};font-size:14px;line-height:1.9;color:#1e293b;">${escapeHtml(loc.email.greeting(input.submitterName))}</p>` : ""}
-<p style="margin:0 0 18px;font-family:${font};font-size:14px;line-height:1.9;color:#1e293b;">${loc.email.autoreplyBodyHtml}</p>
-${input.message ? `<p style="margin:0 0 6px;font-family:${font};font-size:13px;font-weight:bold;color:${accent};">${escapeHtml(loc.email.inquiryContentLabel)}</p>${messageBox(font, input.message)}` : ""}
+<p style="margin:0 0 18px;font-family:${font};font-size:14px;line-height:1.9;color:#1e293b;">${autoreplyHtml(input)}</p>
+${input.document ? documentButton(accent, font, input.document) : ""}${input.message ? `<p style="margin:0 0 6px;font-family:${font};font-size:13px;font-weight:bold;color:${accent};">${escapeHtml(loc.email.inquiryContentLabel)}</p>${messageBox(font, input.message)}` : ""}
 </td></tr>`;
   }
   const pre = preheaderOf(input);
@@ -162,7 +191,7 @@ function preheaderOf(input: RenderInput): string {
   const loc = getLocale(input.lang);
   return input.kind === "notify"
     ? `${input.category ?? ""} ${input.submitterName ?? ""}`.trim() || loc.email.preheaderNew
-    : loc.email.preheaderReceived;
+    : (input.document?.heading ?? loc.email.preheaderReceived);
 }
 
 /** Plain-text body shared by all templates (text/plain alternative part). */
@@ -171,7 +200,8 @@ function plainText(input: RenderInput): string {
   const textLines: string[] = [];
   if (input.kind === "autoreply") {
     if (input.submitterName) textLines.push(loc.email.greeting(input.submitterName), "");
-    textLines.push(...loc.email.autoreplyBodyText);
+    if (input.document) textLines.push(...input.document.body.split("\n"), "", input.document.url);
+    else textLines.push(...(input.omitInput ? loc.email.autoreplyBodyTextNoInput : loc.email.autoreplyBodyText));
   } else {
     textLines.push(loc.email.notifyIntroText, "");
   }
@@ -311,15 +341,19 @@ function customVars(input: RenderInput): TemplateScope {
     htmlLang: loc.email.htmlLang,
     autoFooterNote: loc.email.autoFooterNote,
     preheader: preheaderOf(input),
-    heading: input.kind === "notify" ? loc.email.notifyHeading : loc.email.autoreplyHeading,
+    heading: headingOf(input),
     greeting: input.submitterName ? loc.email.greeting(input.submitterName) : "",
-    autoreplyBodyHtml: loc.email.autoreplyBodyHtml,
+    autoreplyBodyHtml: autoreplyHtml(input),
     inquiryContentLabel: loc.email.inquiryContentLabel,
     category: input.category ?? "",
     submitterName: input.submitterName ?? "",
     message: input.message ?? "",
     isNotify: input.kind === "notify",
     isAutoreply: input.kind === "autoreply",
+    isDocument: input.document !== undefined,
+    docUrl: input.document?.url ?? "",
+    docButtonLabel: input.document?.buttonLabel ?? "",
+    docBodyHtml: input.document ? autoreplyHtml(input) : "",
     pairs: input.pairs.filter((p) => p.value),
     field: input.values ?? {},
     // Prebuilt parts (insert raw with {{{rows}}} / {{{messageBox}}}).

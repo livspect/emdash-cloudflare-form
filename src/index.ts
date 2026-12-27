@@ -43,7 +43,7 @@ import type { PluginDescriptor } from "emdash";
 export function cloudflareForm(): PluginDescriptor {
   return {
     id: "cf-form",
-    version: "1.1.0",
+    version: "1.2.0",
     format: "standard",
     entrypoint: "@livspect/emdash-cloudflare-form/sandbox",
     adminPages: [
@@ -53,6 +53,10 @@ export function cloudflareForm(): PluginDescriptor {
     storage: {
       submissions: {
         indexes: ["createdAt"],
+      },
+      // Submission counters (see src/limits.ts)
+      limits: {
+        indexes: ["expiresAt"],
       },
     },
   };

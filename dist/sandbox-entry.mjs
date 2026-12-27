@@ -57,6 +57,39 @@ const LOCALES = {
 			toastInvalidFrom: "From must be in the form name@domain or Name <name@domain>.",
 			toastInvalidFields: "Field definitions are not valid JSON.",
 			toastInvalidFont: "Email font must be a CSS font-family list (the characters <>\"{};\\ are not allowed).",
+			toastInvalidNumber: (label, min, max) => `${label} must be a whole number from ${min} to ${max}.`,
+			toastDocNeedsAutoreply: "Turn on the auto-reply to send documents.",
+			toastInvalidDocUrl: "Document URL must be an https:// address without a user name, up to 2000 characters.",
+			toastDocUnknownCategory: "Document request option must match an option of the select field.",
+			toastDocUnknownField: "Fields optional for document requests must be names from the field definitions, except the email field.",
+			toastDocNeedsEmail: "Document requests need an email field in the field definitions.",
+			toastDocNeedsTemplateLink: "Add {{docUrl}} to the custom templates to send documents.",
+			toastInvalidDomains: "Domains without a domain limit must be domain names such as example.com, one per line.",
+			toastNoCron: "Automatic deletion is not available because this site cannot run scheduled tasks.",
+			omitInputLabel: "Leave the submitted text out of the auto-reply",
+			limitIpPerWindowLabel: "Limit per IP address (short period, 0 = off)",
+			limitIpWindowMinutesLabel: "Length of the short period (minutes)",
+			limitIpPerDayLabel: "Limit per IP address per day (0 = off)",
+			limitEmailPerDayLabel: "Limit per email address per day (0 = off)",
+			limitDomainPerDayLabel: "Limit per email domain per day (0 = off)",
+			limitFreeMailDomainsLabel: "Domains without a domain limit",
+			limitFreeMailDomainsPlaceholder: "One per line. Replaces the built-in list. Blank = common free mail services",
+			limitUtcOffsetMinutesLabel: "Time zone for daily limits (minutes from UTC, Japan = 540)",
+			docCategoryValueLabel: "Document request option",
+			docCategoryValuePlaceholder: "The select option that requests a document. Blank = off",
+			docUrlLabel: "Document URL",
+			docUrlPlaceholder: "https://example.com/brochure.pdf",
+			docSubjectLabel: "Document email subject",
+			docHeadingLabel: "Document email heading",
+			docBodyLabel: "Document email text",
+			docButtonLabelLabel: "Document email button",
+			docOptionalFieldsLabel: "Fields optional for document requests",
+			docOptionalFieldsPlaceholder: "Field names, comma separated",
+			retentionDaysLabel: "Delete submissions after (days, 0 = keep)",
+			retentionLastRun: (at) => `Automatic deletion last ran at ${at}.`,
+			retentionNotRun: "Automatic deletion has not run yet. It runs once a day.",
+			retentionStaleTitle: "Automatic deletion is not running",
+			retentionStaleBody: "No run in the last two days. Check the cron trigger, the scheduled() handler and the logs of the Worker.",
 			turnstileStatusSet: "Turnstile secret key: configured.",
 			turnstileStatusMissing: "Turnstile secret key: not configured — submissions are rejected until it is set.",
 			submissionsTitle: "Form Submissions",
@@ -79,6 +112,8 @@ const LOCALES = {
 				"We have received your inquiry with the details below. A member of our team will get back to you within 2 business days.",
 				""
 			],
+			autoreplyBodyHtmlNoInput: "Thank you for contacting us. We have received your inquiry. A member of our team will get back to you <strong>within 2 business days</strong>.",
+			autoreplyBodyTextNoInput: ["Thank you for contacting us.", "We have received your inquiry. A member of our team will get back to you within 2 business days."],
 			notifyIntroText: "A new inquiry has been received.",
 			preheaderNew: "New inquiry",
 			preheaderReceived: "We have received your inquiry"
@@ -87,6 +122,10 @@ const LOCALES = {
 			orgName: "Contact",
 			notifySubject: "[Inquiry] {type} / {name}",
 			autoresponderSubject: "We have received your inquiry",
+			docSubject: "The document you requested",
+			docHeading: "The document you requested",
+			docBody: "Thank you for your request.\nYou can open the document below.",
+			docButtonLabel: "Open the document",
 			categoryFallback: "Inquiry",
 			fields: [
 				{
@@ -185,6 +224,39 @@ const LOCALES = {
 			toastInvalidFrom: "From は name@domain か Name <name@domain> 形式で入力してください",
 			toastInvalidFields: "フィールド定義が不正なJSONです",
 			toastInvalidFont: "メールフォントは CSS の font-family 形式で入力してください（<>\"{};\\ は使用できません）",
+			toastInvalidNumber: (label, min, max) => `${label}は${min}から${max}までの整数で入力してください`,
+			toastDocNeedsAutoreply: "資料を送るには、自動返信をオンにしてください",
+			toastInvalidDocUrl: "資料のURLは、https:// で始まる2000字までのアドレスを入力してください。ユーザー名は入れられません",
+			toastDocUnknownCategory: "資料請求の選択肢は、選択式の項目にある選択肢を入力してください",
+			toastDocUnknownField: "資料請求で任意にする項目は、フィールド定義にある名前を入力してください。メールアドレスの項目は任意にできません",
+			toastDocNeedsEmail: "資料を送るには、フィールド定義にメールアドレスの項目が必要です",
+			toastDocNeedsTemplateLink: "資料を送るには、カスタムテンプレートに {{docUrl}} を入れてください",
+			toastInvalidDomains: "ドメインの上限を使わないドメインは、example.com の形で1行に1つ入力してください",
+			toastNoCron: "このサイトでは定期処理を使えないため、自動削除を設定できません",
+			omitInputLabel: "自動返信に、入力された内容を載せない",
+			limitIpPerWindowLabel: "同じIPアドレスの上限（短い時間、0でオフ）",
+			limitIpWindowMinutesLabel: "短い時間の長さ（分）",
+			limitIpPerDayLabel: "同じIPアドレスの1日の上限（0でオフ）",
+			limitEmailPerDayLabel: "同じメールアドレスの1日の上限（0でオフ）",
+			limitDomainPerDayLabel: "同じドメインの1日の上限（0でオフ）",
+			limitFreeMailDomainsLabel: "ドメインの上限を使わないドメイン",
+			limitFreeMailDomainsPlaceholder: "1行に1つ。入力すると既定の一覧と置き換え。空欄で主なフリーメール",
+			limitUtcOffsetMinutesLabel: "1日の区切りの時差（UTCとの差、分。日本は540）",
+			docCategoryValueLabel: "資料請求の選択肢",
+			docCategoryValuePlaceholder: "資料請求とする選択肢。空欄でオフ",
+			docUrlLabel: "資料のURL",
+			docUrlPlaceholder: "https://example.com/brochure.pdf",
+			docSubjectLabel: "資料メールの件名",
+			docHeadingLabel: "資料メールの見出し",
+			docBodyLabel: "資料メールの本文",
+			docButtonLabelLabel: "資料メールのボタン",
+			docOptionalFieldsLabel: "資料請求で任意にする項目",
+			docOptionalFieldsPlaceholder: "項目の名前。カンマ区切り",
+			retentionDaysLabel: "お問い合わせの保存日数（0で削除しない）",
+			retentionLastRun: (at) => `自動削除の最終実行: ${at}`,
+			retentionNotRun: "自動削除はまだ実行されていません。1日に1回実行します。",
+			retentionStaleTitle: "自動削除が動いていません",
+			retentionStaleBody: "2日以上、実行の記録がありません。Workerのcronの設定、scheduled()、ログを確認してください。",
 			turnstileStatusSet: "Turnstile シークレットキー: 設定済み",
 			turnstileStatusMissing: "Turnstile シークレットキー: 未設定 — 設定するまでフォーム送信は受け付けられません",
 			submissionsTitle: "お問い合わせ送信履歴",
@@ -207,6 +279,8 @@ const LOCALES = {
 				"以下の内容で受け付けいたしました。担当者より2営業日以内にご返信いたします。",
 				""
 			],
+			autoreplyBodyHtmlNoInput: "このたびはお問い合わせいただき、誠にありがとうございます。お問い合わせを受け付けいたしました。担当者より<strong>2営業日以内</strong>にご返信いたします。",
+			autoreplyBodyTextNoInput: ["このたびはお問い合わせいただき、誠にありがとうございます。", "お問い合わせを受け付けいたしました。担当者より2営業日以内にご返信いたします。"],
 			notifyIntroText: "新しいお問い合わせがありました。",
 			preheaderNew: "新しいお問い合わせ",
 			preheaderReceived: "お問い合わせを受け付けました"
@@ -215,6 +289,10 @@ const LOCALES = {
 			orgName: "お問い合わせ",
 			notifySubject: "【お問い合わせ】{type} / {name} 様",
 			autoresponderSubject: "お問い合わせを受け付けました",
+			docSubject: "資料をお送りします",
+			docHeading: "資料をお送りします",
+			docBody: "資料をご請求いただき、ありがとうございます。\n下記より資料をご覧いただけます。",
+			docButtonLabel: "資料を開く",
 			categoryFallback: "お問い合わせ",
 			fields: [
 				{
@@ -327,6 +405,20 @@ function rowsHtml(brand, pairs) {
 function messageBox(font, message) {
 	return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:16px;font-family:${font};font-size:14px;line-height:1.9;color:#1e293b;white-space:pre-wrap;">${escapeHtml(message)}</div>`;
 }
+/** Auto-reply paragraph as HTML: the document text, or the locale text. */
+function autoreplyHtml(input) {
+	const t = getLocale(input.lang).email;
+	if (input.document) return input.document.body.split("\n").map((l) => escapeHtml(l)).join("<br>");
+	return input.omitInput ? t.autoreplyBodyHtmlNoInput : t.autoreplyBodyHtml;
+}
+function headingOf(input) {
+	const t = getLocale(input.lang).email;
+	if (input.kind === "notify") return t.notifyHeading;
+	return input.document?.heading ?? t.autoreplyHeading;
+}
+function documentButton(accent, font, doc) {
+	return `<p style="margin:0 0 18px;"><a href="${escapeHtml(doc.url)}" style="display:inline-block;padding:12px 28px;background:${accent};border-radius:4px;color:#ffffff;font-family:${font};font-size:14px;font-weight:bold;text-decoration:none;">${escapeHtml(doc.buttonLabel)}</a></p>`;
+}
 /** The default branded design. */
 const branded = (input) => {
 	const loc = getLocale(input.lang);
@@ -341,10 +433,10 @@ ${sub ? `<p style="margin:0 0 20px;font-family:${font};font-size:13px;color:#647
 ${input.message ? `<p style="margin:22px 0 6px;font-family:${font};font-size:13px;font-weight:bold;color:${accent};">${escapeHtml(loc.email.inquiryContentLabel)}</p>${messageBox(font, input.message)}` : ""}
 </td></tr>`;
 	else inner = `<tr><td style="padding:28px;">
-<h1 style="margin:0 0 16px;font-family:${font};font-size:18px;color:#0f172a;">${escapeHtml(loc.email.autoreplyHeading)}</h1>
+<h1 style="margin:0 0 16px;font-family:${font};font-size:18px;color:#0f172a;">${escapeHtml(headingOf(input))}</h1>
 ${input.submitterName ? `<p style="margin:0 0 14px;font-family:${font};font-size:14px;line-height:1.9;color:#1e293b;">${escapeHtml(loc.email.greeting(input.submitterName))}</p>` : ""}
-<p style="margin:0 0 18px;font-family:${font};font-size:14px;line-height:1.9;color:#1e293b;">${loc.email.autoreplyBodyHtml}</p>
-${input.message ? `<p style="margin:0 0 6px;font-family:${font};font-size:13px;font-weight:bold;color:${accent};">${escapeHtml(loc.email.inquiryContentLabel)}</p>${messageBox(font, input.message)}` : ""}
+<p style="margin:0 0 18px;font-family:${font};font-size:14px;line-height:1.9;color:#1e293b;">${autoreplyHtml(input)}</p>
+${input.document ? documentButton(accent, font, input.document) : ""}${input.message ? `<p style="margin:0 0 6px;font-family:${font};font-size:13px;font-weight:bold;color:${accent};">${escapeHtml(loc.email.inquiryContentLabel)}</p>${messageBox(font, input.message)}` : ""}
 </td></tr>`;
 	const pre = preheaderOf(input);
 	return {
@@ -354,7 +446,7 @@ ${input.message ? `<p style="margin:0 0 6px;font-family:${font};font-size:13px;f
 };
 function preheaderOf(input) {
 	const loc = getLocale(input.lang);
-	return input.kind === "notify" ? `${input.category ?? ""} ${input.submitterName ?? ""}`.trim() || loc.email.preheaderNew : loc.email.preheaderReceived;
+	return input.kind === "notify" ? `${input.category ?? ""} ${input.submitterName ?? ""}`.trim() || loc.email.preheaderNew : input.document?.heading ?? loc.email.preheaderReceived;
 }
 /** Plain-text body shared by all templates (text/plain alternative part). */
 function plainText(input) {
@@ -362,7 +454,8 @@ function plainText(input) {
 	const textLines = [];
 	if (input.kind === "autoreply") {
 		if (input.submitterName) textLines.push(loc.email.greeting(input.submitterName), "");
-		textLines.push(...loc.email.autoreplyBodyText);
+		if (input.document) textLines.push(...input.document.body.split("\n"), "", input.document.url);
+		else textLines.push(...input.omitInput ? loc.email.autoreplyBodyTextNoInput : loc.email.autoreplyBodyText);
 	} else textLines.push(loc.email.notifyIntroText, "");
 	for (const p of input.pairs) if (p.value) textLines.push(`■ ${p.label}: ${p.value}`);
 	if (input.message) textLines.push("", `■ ${loc.email.inquiryContentLabel}:`, input.message);
@@ -454,15 +547,19 @@ function customVars(input) {
 		htmlLang: loc.email.htmlLang,
 		autoFooterNote: loc.email.autoFooterNote,
 		preheader: preheaderOf(input),
-		heading: input.kind === "notify" ? loc.email.notifyHeading : loc.email.autoreplyHeading,
+		heading: headingOf(input),
 		greeting: input.submitterName ? loc.email.greeting(input.submitterName) : "",
-		autoreplyBodyHtml: loc.email.autoreplyBodyHtml,
+		autoreplyBodyHtml: autoreplyHtml(input),
 		inquiryContentLabel: loc.email.inquiryContentLabel,
 		category: input.category ?? "",
 		submitterName: input.submitterName ?? "",
 		message: input.message ?? "",
 		isNotify: input.kind === "notify",
 		isAutoreply: input.kind === "autoreply",
+		isDocument: input.document !== void 0,
+		docUrl: input.document?.url ?? "",
+		docButtonLabel: input.document?.buttonLabel ?? "",
+		docBodyHtml: input.document ? autoreplyHtml(input) : "",
 		pairs: input.pairs.filter((p) => p.value),
 		field: input.values ?? {},
 		rows: rowsHtml(brand, input.pairs),
@@ -479,6 +576,346 @@ function renderEmail(templateId, input, custom) {
 		};
 	}
 	return (templateId && TEMPLATES[templateId] || branded)(input);
+}
+// src/rate-key.ts
+/**
+* Keys for the submission limits. Values that identify a person (IP, email,
+* domain) are normalised first, so trivial respellings share one counter, and
+* hashed, so plugin storage never holds them in clear text for this purpose.
+*/
+/** Domains that ignore dots in the local part. */
+const GMAIL_DOMAINS = /* @__PURE__ */ new Set(["gmail.com", "googlemail.com"]);
+/** One spelling per domain: no trailing dot, international names in ASCII. */
+function domainKey(domain) {
+	const d = domain.replace(/\.+$/, "");
+	if (/^[\x00-\x7f]*$/.test(d)) return d;
+	try {
+		return new URL(`http://${d}`).hostname;
+	} catch {
+		return d;
+	}
+}
+/**
+* The address to count by: lower-cased, without a `+tag`, and without dots for
+* Gmail. A value that is not an address is only lower-cased (empty domain).
+*/
+function emailKey(email) {
+	const v = email.trim().toLowerCase();
+	const at = v.lastIndexOf("@");
+	if (at <= 0 || at === v.length - 1) return {
+		key: v,
+		domain: ""
+	};
+	let local = v.slice(0, at);
+	let domain = domainKey(v.slice(at + 1));
+	const plus = local.indexOf("+");
+	if (plus > 0) local = local.slice(0, plus);
+	if (GMAIL_DOMAINS.has(domain)) {
+		local = local.replace(/\./g, "");
+		domain = "gmail.com";
+	}
+	return {
+		key: `${local}@${domain}`,
+		domain
+	};
+}
+/**
+* The IP to count by. One line usually holds a whole IPv6 /64, so IPv6 is
+* rounded to it. IPv4, IPv4 embedded in IPv6 and unknown shapes are kept.
+*/
+function ipKey(ip) {
+	const v = ip.trim().toLowerCase();
+	if (!v.includes(":")) return v;
+	const tail = v.slice(v.lastIndexOf(":") + 1);
+	if (/^\d{1,3}(\.\d{1,3}){3}$/.test(tail)) return tail;
+	const [head, rest] = v.split("%")[0].split("::", 2);
+	const left = head ? head.split(":") : [];
+	const right = rest ? rest.split(":") : [];
+	const groups = rest === void 0 ? left : [
+		...left,
+		...Array(Math.max(0, 8 - left.length - right.length)).fill("0"),
+		...right
+	];
+	if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return v;
+	return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+/** First 32 hex digits of the SHA-256. */
+async function hashKey(value) {
+	return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))).slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// src/limits.ts
+const DEFAULT_FREE_MAIL_DOMAINS = [
+	"gmail.com",
+	"yahoo.co.jp",
+	"ymail.ne.jp",
+	"icloud.com",
+	"me.com",
+	"mac.com",
+	"outlook.com",
+	"outlook.jp",
+	"hotmail.com",
+	"hotmail.co.jp",
+	"live.jp",
+	"docomo.ne.jp",
+	"ezweb.ne.jp",
+	"au.com",
+	"softbank.ne.jp",
+	"i.softbank.jp"
+];
+const MINUTE = 6e4;
+const DAY$1 = 1440 * MINUTE;
+const PRUNE_BATCH = 20;
+const MAX_RETRIES = 2;
+function limitsEnabled(c) {
+	return c.ipPerWindow > 0 || c.ipPerDay > 0 || c.emailPerDay > 0 || c.domainPerDay > 0;
+}
+/** Retry only the conflict the storage reports as retryable. */
+async function withRetry(run) {
+	for (let attempt = 0;; attempt++) try {
+		return await run();
+	} catch (err) {
+		if (err?.code !== "STORAGE_SERIALIZATION_FAILURE" || attempt >= MAX_RETRIES) throw err;
+	}
+}
+/** Count one submission. False when the limit was already reached. */
+async function take(limits, id, max, expiresAt) {
+	const increment = async () => (await withRetry(() => limits.updateIf(id, {
+		where: { count: { lt: max } },
+		delta: { count: { inc: 1 } }
+	}))).applied;
+	if (await increment()) return true;
+	const row = {
+		count: 1,
+		expiresAt
+	};
+	if ((await withRetry(() => limits.compareAndSet(id, null, row))).applied) return true;
+	return increment();
+}
+/** Delete up to `max` expired counters. */
+async function pruneLimits(limits, now, max = PRUNE_BATCH) {
+	const { items } = await limits.query({
+		where: { expiresAt: { lt: new Date(now).toISOString() } },
+		orderBy: { expiresAt: "asc" },
+		limit: max
+	});
+	return items.length > 0 ? limits.deleteMany(items.map((i) => i.id)) : 0;
+}
+/** Delete every counter, once the limits are turned off. */
+async function clearLimits(limits) {
+	for (;;) {
+		const { items } = await limits.query({ limit: 100 });
+		if (items.length === 0 || await limits.deleteMany(items.map((i) => i.id)) === 0) return;
+	}
+}
+/**
+* Count this submission against every configured limit. `unavailable` means it
+* could not be counted; the caller must not store or send anything then.
+*/
+async function takeSubmission(ctx, config, input) {
+	if (!limitsEnabled(config)) return "allowed";
+	const { now } = input;
+	try {
+		const limits = ctx.storage.limits;
+		if (!limits) throw new Error("storage collection \"limits\" is missing");
+		const offset = config.utcOffsetMinutes * MINUTE;
+		const day = Math.floor((now + offset) / DAY$1);
+		const dayEnds = (/* @__PURE__ */ new Date((day + 1) * DAY$1 - offset)).toISOString();
+		const windowMs = config.ipWindowMinutes * MINUTE;
+		const windowNo = Math.floor(now / windowMs);
+		const ip = ipKey(input.ip?.trim() || "unknown");
+		const { key: email, domain } = emailKey(input.email);
+		const rules = [
+			{
+				kind: "ipw",
+				subject: ip,
+				window: windowNo,
+				max: config.ipPerWindow,
+				expiresAt: new Date((windowNo + 1) * windowMs).toISOString()
+			},
+			{
+				kind: "ipd",
+				subject: ip,
+				window: day,
+				max: config.ipPerDay,
+				expiresAt: dayEnds
+			},
+			{
+				kind: "em",
+				subject: email,
+				window: day,
+				max: config.emailPerDay,
+				expiresAt: dayEnds
+			},
+			{
+				kind: "dom",
+				subject: config.freeMailDomains.has(domain) ? "" : domain,
+				window: day,
+				max: config.domainPerDay,
+				expiresAt: dayEnds
+			}
+		];
+		for (const r of rules) {
+			if (r.max <= 0 || r.subject === "") continue;
+			if (!await take(limits, `${r.kind}:${await hashKey(`${r.kind}:${r.subject}`)}:${r.window}`, r.max, r.expiresAt)) return "limited";
+		}
+		return "allowed";
+	} catch (err) {
+		ctx.log.error("Failed to count the submission against the limits", err);
+		return "unavailable";
+	}
+}
+// src/options.ts
+/** Number settings: allowed range and the value used when unset. */
+const NUMBER_SETTINGS = {
+	limitIpPerWindow: {
+		min: 0,
+		max: 1e5,
+		def: 0
+	},
+	limitIpWindowMinutes: {
+		min: 1,
+		max: 1440,
+		def: 10
+	},
+	limitIpPerDay: {
+		min: 0,
+		max: 1e5,
+		def: 0
+	},
+	limitEmailPerDay: {
+		min: 0,
+		max: 1e5,
+		def: 0
+	},
+	limitDomainPerDay: {
+		min: 0,
+		max: 1e5,
+		def: 0
+	},
+	limitUtcOffsetMinutes: {
+		min: -720,
+		max: 840,
+		def: 0
+	},
+	retentionDays: {
+		min: 0,
+		max: 3650,
+		def: 0
+	}
+};
+const NUMBER_SETTING_NAMES = Object.keys(NUMBER_SETTINGS);
+const TEXT_SETTING_NAMES = [
+	"limitFreeMailDomains",
+	"docCategoryValue",
+	"docUrl",
+	"docSubject",
+	"docHeading",
+	"docBody",
+	"docButtonLabel",
+	"docOptionalFields"
+];
+/**
+* Read a number setting. Blank is the default; anything that is not a whole
+* number in range is null, so the settings page can refuse it.
+*/
+function parseNumberSetting(name, value) {
+	const { min, max, def } = NUMBER_SETTINGS[name];
+	if (value === void 0 || value === null) return def;
+	const s = String(value).trim();
+	if (s === "") return def;
+	if (!/^-?\d{1,6}$/.test(s)) return null;
+	const n = Number(s);
+	return n >= min && n <= max ? n : null;
+}
+/** One name per line or comma. */
+function splitNames(s) {
+	return s.split(/[\n,]/).map((x) => x.trim()).filter((x) => x !== "");
+}
+/** A bare domain such as `example.com`, as compared with the submitted address. */
+function isDomain(value) {
+	return /^(?!-)[^\s@/:.]+(\.[^\s@/:.]+)+$/.test(value);
+}
+/** The document link goes into an email: https only, no credentials. */
+function isDocumentUrl(value) {
+	if (value.length > 2e3 || !/^https:\/\/[^\s\\/][^\s\\]*$/.test(value)) return false;
+	try {
+		const u = new URL(value);
+		return u.protocol === "https:" && u.username === "" && u.password === "";
+	} catch {
+		return false;
+	}
+}
+async function loadOptions(ctx) {
+	const stored = new Map((await ctx.kv.list("settings:")).map((e) => [e.key, e.value]));
+	const text = (name) => {
+		const v = stored.get(`settings:${name}`);
+		return typeof v === "string" ? v : "";
+	};
+	const numbers = {};
+	for (const name of NUMBER_SETTING_NAMES) {
+		const n = parseNumberSetting(name, text(name));
+		if (n === null) throw new Error(`Invalid value stored for the "${name}" setting`);
+		numbers[name] = n;
+	}
+	const texts = {};
+	for (const name of TEXT_SETTING_NAMES) texts[name] = text(name);
+	return {
+		numbers,
+		texts,
+		autoreplyOmitInput: text("autoreplyOmitInput") === "1"
+	};
+}
+function limitConfigOf({ numbers, texts }) {
+	const domains = splitNames(texts.limitFreeMailDomains.toLowerCase()).map(domainKey);
+	return {
+		ipPerWindow: numbers.limitIpPerWindow,
+		ipWindowMinutes: numbers.limitIpWindowMinutes,
+		ipPerDay: numbers.limitIpPerDay,
+		emailPerDay: numbers.limitEmailPerDay,
+		domainPerDay: numbers.limitDomainPerDay,
+		freeMailDomains: new Set(domains.length > 0 ? domains : DEFAULT_FREE_MAIL_DOMAINS),
+		utcOffsetMinutes: numbers.limitUtcOffsetMinutes
+	};
+}
+// src/retention.ts
+const PURGE_TASK = "purge";
+/** Daily, UTC. */
+const PURGE_SCHEDULE = "17 18 * * *";
+const STATE_LAST_PURGE = "state:lastPurgeAt";
+const STATE_RETENTION_SINCE = "state:retentionSince";
+const DAY = 864e5;
+const BATCH = 100;
+const MAX_BATCHES = 10;
+const STALE_AFTER = 2 * DAY;
+/** Delete submissions older than `days`, at most 1000 per run. */
+async function purgeSubmissions(ctx, days, now) {
+	if (!Number.isInteger(days) || days <= 0) return 0;
+	const submissions = ctx.storage.submissions;
+	const cutoff = (/* @__PURE__ */ new Date(now - days * DAY)).toISOString();
+	let deleted = 0;
+	for (let i = 0; i < MAX_BATCHES; i++) {
+		const { items } = await submissions.query({
+			where: { createdAt: { lt: cutoff } },
+			orderBy: { createdAt: "asc" },
+			limit: BATCH
+		});
+		if (items.length === 0) break;
+		deleted += await submissions.deleteMany(items.map((s) => s.id));
+		if (items.length < BATCH) break;
+	}
+	return deleted;
+}
+async function runPurge(ctx, days, now) {
+	if (days <= 0) return;
+	const deleted = await purgeSubmissions(ctx, days, now);
+	if (ctx.storage.limits) await pruneLimits(ctx.storage.limits, now, BATCH);
+	await ctx.kv.set(STATE_LAST_PURGE, new Date(now).toISOString());
+	ctx.log.info(`Deleted ${deleted} submissions older than ${days} days`);
+}
+/** Whether the task has not run for two days, or since it was turned on. */
+function isPurgeStale(lastRun, since, now) {
+	const latest = [lastRun, since].map((v) => Date.parse(v)).filter((v) => !Number.isNaN(v));
+	return latest.length === 0 || now - Math.max(...latest) > STALE_AFTER;
 }
 // src/sandbox-entry.ts
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -617,6 +1054,7 @@ function getHeader(req, name) {
 }
 async function handleSubmit(routeCtx, ctx) {
 	const cfg = await loadConfig(ctx);
+	const options = await loadOptions(ctx);
 	const loc = getLocale(cfg.lang);
 	const parsedFrom = parseFrom(cfg.from);
 	if (!cfg.turnstileSecret || !parsedFrom || cfg.toEmails.length === 0) return {
@@ -630,11 +1068,22 @@ async function handleSubmit(routeCtx, ctx) {
 		ok: false,
 		error: "turnstile_missing"
 	};
+	const emailField = cfg.fields.find((f) => f.type === "email");
+	const textareaField = cfg.fields.find((f) => f.type === "textarea");
+	const selectField = cfg.fields.find((f) => f.type === "select") ?? cfg.fields.find((f) => f.name === "type");
+	const nameField = cfg.fields.find((f) => f.name === "name") ?? cfg.fields.find((f) => f.type === "text");
+	const { docCategoryValue, docUrl } = options.texts;
+	const isDocument = docCategoryValue !== "" && selectField !== void 0 && clip(body[selectField.name], 500) === docCategoryValue;
+	if (isDocument && (!cfg.autoresponder || !emailField || !isDocumentUrl(docUrl))) return {
+		ok: false,
+		error: "not_configured"
+	};
+	const optionalNames = new Set(isDocument ? splitNames(options.texts.docOptionalFields) : []);
 	const values = {};
 	for (const f of cfg.fields) {
 		const v = clip(body[f.name], f.type === "textarea" ? 5e3 : 500);
 		values[f.name] = v;
-		if (f.required && !v) return {
+		if ((isDocument && f === emailField ? true : f.required && !optionalNames.has(f.name)) && !v) return {
 			ok: false,
 			error: "required_fields",
 			field: f.name
@@ -650,10 +1099,6 @@ async function handleSubmit(routeCtx, ctx) {
 		ok: false,
 		error: "turnstile_failed"
 	};
-	const emailField = cfg.fields.find((f) => f.type === "email");
-	const textareaField = cfg.fields.find((f) => f.type === "textarea");
-	const selectField = cfg.fields.find((f) => f.type === "select") ?? cfg.fields.find((f) => f.name === "type");
-	const nameField = cfg.fields.find((f) => f.name === "name") ?? cfg.fields.find((f) => f.type === "text");
 	const submitterEmail = emailField ? values[emailField.name] : "";
 	const submitterName = nameField ? values[nameField.name] : "";
 	const category = selectField ? values[selectField.name] : "";
@@ -662,6 +1107,22 @@ async function handleSubmit(routeCtx, ctx) {
 		label: f.label,
 		value: values[f.name] ?? ""
 	}));
+	const now = Date.now();
+	const limitConfig = limitConfigOf(options);
+	const taken = await takeSubmission(ctx, limitConfig, {
+		ip,
+		email: submitterEmail ?? "",
+		now
+	});
+	if (taken !== "allowed") return {
+		ok: false,
+		error: taken === "limited" ? "rate_limited" : "rate_limit_unavailable"
+	};
+	if (limitsEnabled(limitConfig)) try {
+		await pruneLimits(ctx.storage.limits, now);
+	} catch (err) {
+		ctx.log.error("Failed to delete expired limit counters", err);
+	}
 	try {
 		const id = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 		await ctx.storage.submissions.put(id, {
@@ -706,15 +1167,32 @@ async function handleSubmit(routeCtx, ctx) {
 		};
 	}
 	if (cfg.autoresponder && submitterEmail) try {
-		const mail = renderEmail(cfg.template, {
-			kind: "autoreply",
-			lang: cfg.lang,
-			brand: cfg.brand,
+		const document = isDocument ? {
+			url: docUrl,
+			heading: options.texts.docHeading || loc.defaults.docHeading,
+			body: options.texts.docBody || loc.defaults.docBody,
+			buttonLabel: options.texts.docButtonLabel || loc.defaults.docButtonLabel
+		} : void 0;
+		const content = document || options.autoreplyOmitInput ? {
+			pairs: [],
+			values: {},
+			message: "",
+			submitterName: "",
+			category: "",
+			omitInput: true
+		} : {
 			pairs,
 			values,
 			message,
 			submitterName,
 			category
+		};
+		const mail = renderEmail(cfg.template, {
+			kind: "autoreply",
+			lang: cfg.lang,
+			brand: cfg.brand,
+			...content,
+			document
 		}, {
 			html: cfg.customHtml,
 			text: cfg.customText
@@ -723,7 +1201,7 @@ async function handleSubmit(routeCtx, ctx) {
 			to: submitterEmail,
 			from,
 			replyTo: cfg.toEmails[0],
-			subject: cfg.autoresponderSubject,
+			subject: isDocument ? options.texts.docSubject || loc.defaults.docSubject : cfg.autoresponderSubject,
 			html: mail.html,
 			text: mail.text
 		});
@@ -737,16 +1215,35 @@ async function handleSubmit(routeCtx, ctx) {
 }
 async function handleConfig(_routeCtx, ctx) {
 	const cfg = await loadConfig(ctx);
+	const { texts } = await loadOptions(ctx);
 	return {
 		language: cfg.lang,
 		turnstileSiteKey: cfg.turnstileSiteKey,
 		confirmMessage: cfg.confirmMessage,
-		fields: cfg.fields
+		fields: cfg.fields,
+		documentCategory: texts.docCategoryValue,
+		documentOptionalFields: texts.docCategoryValue ? splitNames(texts.docOptionalFields) : []
 	};
+}
+async function retentionStatus(ctx, days, lang) {
+	if (days <= 0) return [];
+	const t = getLocale(lang).admin;
+	const lastRun = await getStr(ctx, STATE_LAST_PURGE);
+	if (isPurgeStale(lastRun, await getStr(ctx, "state:retentionSince"), Date.now())) return [{
+		type: "banner",
+		variant: "alert",
+		title: t.retentionStaleTitle,
+		description: t.retentionStaleBody
+	}];
+	return [{
+		type: "section",
+		text: lastRun ? t.retentionLastRun(lastRun) : t.retentionNotRun
+	}];
 }
 async function buildSettingsPage(ctx) {
 	const cfg = await loadConfig(ctx);
-	const t = getLocale(cfg.lang).admin;
+	const options = await loadOptions(ctx);
+	const { admin: t, defaults: d } = getLocale(cfg.lang);
 	return { blocks: [
 		{
 			type: "header",
@@ -760,6 +1257,7 @@ async function buildSettingsPage(ctx) {
 			type: "section",
 			text: cfg.turnstileSecret ? t.turnstileStatusSet : t.turnstileStatusMissing
 		},
+		...await retentionStatus(ctx, options.numbers.retentionDays, cfg.lang),
 		{
 			type: "form",
 			submit: {
@@ -920,6 +1418,126 @@ async function buildSettingsPage(ctx) {
 					placeholder: t.fieldsPlaceholder,
 					multiline: true,
 					initial_value: JSON.stringify(cfg.fields, null, 2)
+				},
+				{
+					type: "toggle",
+					action_id: "autoreplyOmitInput",
+					label: t.omitInputLabel,
+					initial_value: options.autoreplyOmitInput
+				},
+				{
+					type: "number_input",
+					action_id: "limitIpPerWindow",
+					label: t.limitIpPerWindowLabel,
+					initial_value: options.numbers.limitIpPerWindow,
+					min: NUMBER_SETTINGS.limitIpPerWindow.min,
+					max: NUMBER_SETTINGS.limitIpPerWindow.max
+				},
+				{
+					type: "number_input",
+					action_id: "limitIpWindowMinutes",
+					label: t.limitIpWindowMinutesLabel,
+					initial_value: options.numbers.limitIpWindowMinutes,
+					min: NUMBER_SETTINGS.limitIpWindowMinutes.min,
+					max: NUMBER_SETTINGS.limitIpWindowMinutes.max
+				},
+				{
+					type: "number_input",
+					action_id: "limitIpPerDay",
+					label: t.limitIpPerDayLabel,
+					initial_value: options.numbers.limitIpPerDay,
+					min: NUMBER_SETTINGS.limitIpPerDay.min,
+					max: NUMBER_SETTINGS.limitIpPerDay.max
+				},
+				{
+					type: "number_input",
+					action_id: "limitEmailPerDay",
+					label: t.limitEmailPerDayLabel,
+					initial_value: options.numbers.limitEmailPerDay,
+					min: NUMBER_SETTINGS.limitEmailPerDay.min,
+					max: NUMBER_SETTINGS.limitEmailPerDay.max
+				},
+				{
+					type: "number_input",
+					action_id: "limitDomainPerDay",
+					label: t.limitDomainPerDayLabel,
+					initial_value: options.numbers.limitDomainPerDay,
+					min: NUMBER_SETTINGS.limitDomainPerDay.min,
+					max: NUMBER_SETTINGS.limitDomainPerDay.max
+				},
+				{
+					type: "text_input",
+					action_id: "limitFreeMailDomains",
+					label: t.limitFreeMailDomainsLabel,
+					placeholder: t.limitFreeMailDomainsPlaceholder,
+					multiline: true,
+					initial_value: options.texts.limitFreeMailDomains
+				},
+				{
+					type: "number_input",
+					action_id: "limitUtcOffsetMinutes",
+					label: t.limitUtcOffsetMinutesLabel,
+					initial_value: options.numbers.limitUtcOffsetMinutes,
+					min: NUMBER_SETTINGS.limitUtcOffsetMinutes.min,
+					max: NUMBER_SETTINGS.limitUtcOffsetMinutes.max
+				},
+				{
+					type: "text_input",
+					action_id: "docCategoryValue",
+					label: t.docCategoryValueLabel,
+					placeholder: t.docCategoryValuePlaceholder,
+					initial_value: options.texts.docCategoryValue
+				},
+				{
+					type: "text_input",
+					action_id: "docUrl",
+					label: t.docUrlLabel,
+					placeholder: t.docUrlPlaceholder,
+					initial_value: options.texts.docUrl
+				},
+				{
+					type: "text_input",
+					action_id: "docSubject",
+					label: t.docSubjectLabel,
+					placeholder: d.docSubject,
+					initial_value: options.texts.docSubject
+				},
+				{
+					type: "text_input",
+					action_id: "docHeading",
+					label: t.docHeadingLabel,
+					placeholder: d.docHeading,
+					initial_value: options.texts.docHeading
+				},
+				{
+					type: "text_input",
+					action_id: "docBody",
+					label: t.docBodyLabel,
+					placeholder: d.docBody,
+					multiline: true,
+					initial_value: options.texts.docBody
+				},
+				{
+					type: "text_input",
+					action_id: "docButtonLabel",
+					label: t.docButtonLabelLabel,
+					placeholder: d.docButtonLabel,
+					initial_value: options.texts.docButtonLabel
+				},
+				{
+					type: "text_input",
+					action_id: "docOptionalFields",
+					label: t.docOptionalFieldsLabel,
+					placeholder: t.docOptionalFieldsPlaceholder,
+					initial_value: options.texts.docOptionalFields
+				},
+				{
+					type: "number_input",
+					action_id: "retentionDays",
+					label: t.retentionDaysLabel,
+					initial_value: options.numbers.retentionDays,
+					min: NUMBER_SETTINGS.retentionDays.min,
+					max: NUMBER_SETTINGS.retentionDays.max
 				}
 			]
 		}
@@ -960,6 +1578,46 @@ async function saveSettings(ctx, values) {
 				}
 			};
 		}
+		const refuse = async (message) => ({
+			...await buildSettingsPage(ctx),
+			toast: {
+				message,
+				type: "error"
+			}
+		});
+		const numbers = {};
+		for (const name of NUMBER_SETTING_NAMES) {
+			const n = parseNumberSetting(name, values[name]);
+			const { min, max } = NUMBER_SETTINGS[name];
+			if (n === null) return refuse(t.toastInvalidNumber(t[`${name}Label`], min, max));
+			numbers[name] = n;
+		}
+		const textOf = (v) => typeof v === "string" ? v.trim() : "";
+		const docCategory = textOf(values.docCategoryValue);
+		if (docCategory) {
+			const lang = normalizeLang(await getStr(ctx, K.language, "en"));
+			const fields = parseFields(textOf(values.fields), lang);
+			const select = fields.find((f) => f.type === "select") ?? fields.find((f) => f.name === "type");
+			if (values.autoresponder !== true) return refuse(t.toastDocNeedsAutoreply);
+			if (!isDocumentUrl(textOf(values.docUrl))) return refuse(t.toastInvalidDocUrl);
+			if (!select?.options?.includes(docCategory)) return refuse(t.toastDocUnknownCategory);
+			const emailField = fields.find((f) => f.type === "email");
+			if (!emailField) return refuse(t.toastDocNeedsEmail);
+			if (!splitNames(textOf(values.docOptionalFields)).every((n) => fields.some((f) => f.name === n) && n !== emailField.name)) return refuse(t.toastDocUnknownField);
+			const customHtml = textOf(values.customHtml);
+			if (values.template === "custom" && customHtml) {
+				if (![customHtml, textOf(values.customText)].filter((s) => s !== "").every((s) => s.includes("docUrl"))) return refuse(t.toastDocNeedsTemplateLink);
+			}
+		}
+		if (!splitNames(textOf(values.limitFreeMailDomains)).every(isDomain)) return refuse(t.toastInvalidDomains);
+		if (numbers.retentionDays > 0 && !ctx.cron) return refuse(t.toastNoCron);
+		const saveNumber = async (name) => {
+			const isDefault = numbers[name] === NUMBER_SETTINGS[name].def;
+			await setStr(`settings:${name}`, isDefault ? "" : String(numbers[name]));
+		};
+		for (const name of NUMBER_SETTING_NAMES) if (name !== "retentionDays") await saveNumber(name);
+		for (const name of TEXT_SETTING_NAMES) await setStr(`settings:${name}`, values[name]);
+		await setStr("settings:autoreplyOmitInput", values.autoreplyOmitInput === true ? "1" : "");
 		await setStr(K.orgName, values.orgName);
 		await setStr(K.logoUrl, values.logoUrl);
 		await setStr(K.brandColor, values.brandColor);
@@ -980,6 +1638,22 @@ async function saveSettings(ctx, values) {
 		if (values.autoresponder === true) await ctx.kv.set(K.autoresponder, "1");
 		else await ctx.kv.delete(K.autoresponder);
 		if (typeof values.turnstileSecret === "string" && values.turnstileSecret.trim()) await ctx.kv.set(K.turnstileSecret, values.turnstileSecret.trim());
+		if (ctx.storage.limits && !limitsEnabled(limitConfigOf(await loadOptions(ctx)))) try {
+			await clearLimits(ctx.storage.limits);
+		} catch (err) {
+			ctx.log.error("Failed to delete the limit counters", err);
+		}
+		const wasOn = Boolean(await getStr(ctx, STATE_RETENTION_SINCE));
+		if (numbers.retentionDays > 0) {
+			await ctx.cron.schedule(PURGE_TASK, { schedule: PURGE_SCHEDULE });
+			if (!wasOn) await ctx.kv.set(STATE_RETENTION_SINCE, (/* @__PURE__ */ new Date()).toISOString());
+		}
+		await saveNumber("retentionDays");
+		if (numbers.retentionDays === 0 && wasOn) {
+			await ctx.cron?.cancel(PURGE_TASK);
+			await ctx.kv.delete(STATE_LAST_PURGE);
+			await ctx.kv.delete(STATE_RETENTION_SINCE);
+		}
 		return {
 			...await buildSettingsPage(ctx),
 			toast: {
@@ -1055,15 +1729,25 @@ async function handleAdmin(routeCtx, ctx) {
 	if (it.type === "form_submit" && it.action_id === "save_settings") return saveSettings(ctx, it.values ?? {});
 	return { blocks: [] };
 }
-var sandbox_entry_default = { routes: {
-	submit: {
-		public: true,
-		handler: handleSubmit
-	},
-	config: {
-		public: true,
-		handler: handleConfig
-	},
-	admin: { handler: handleAdmin }
-} };
+async function handleCron(event, ctx) {
+	if (event.name !== "purge") return;
+	await runPurge(ctx, (await loadOptions(ctx)).numbers.retentionDays, Date.now());
+}
+var sandbox_entry_default = {
+	hooks: { cron: {
+		handler: handleCron,
+		timeout: 3e4
+	} },
+	routes: {
+		submit: {
+			public: true,
+			handler: handleSubmit
+		},
+		config: {
+			public: true,
+			handler: handleConfig
+		},
+		admin: { handler: handleAdmin }
+	}
+};
 export { sandbox_entry_default as default, parseFrom, toSendAddress };
