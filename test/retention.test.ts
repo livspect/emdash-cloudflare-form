@@ -77,6 +77,27 @@ describe("retention setting", () => {
     expect(failing.kv.has("settings:retentionDays")).toBe(false);
   });
 
+  it("does not start deleting when another setting could not be saved", async () => {
+    const s = setup();
+    s.kvSet.mockImplementation(async (key: string, value: unknown) => {
+      if (key === "settings:orgName") throw new Error("no");
+      s.kv.set(key, value);
+    });
+    expect((await s.save({ retentionDays: 365 })).toast.type).toBe("error");
+    expect(s.kv.has("settings:retentionDays")).toBe(false);
+    expect(s.cron.schedule).not.toHaveBeenCalled();
+  });
+
+  it("cancels the task on the next save when cancelling failed", async () => {
+    const s = setup();
+    await s.save({ retentionDays: 365 });
+    s.cron.cancel.mockRejectedValueOnce(new Error("no"));
+    expect((await s.save({ retentionDays: 0 })).toast.type).toBe("error");
+    expect(s.kv.has("settings:retentionDays")).toBe(false);
+    expect((await s.save({ retentionDays: 0 })).toast.type).toBe("success");
+    expect(s.cron.cancel).toHaveBeenCalledTimes(2);
+  });
+
   it("warns on the settings page when no run happened for two days", async () => {
     const s = setup();
     const warned = async () => (await s.open()).blocks.some((b: { type: string }) => b.type === "banner");

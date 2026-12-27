@@ -96,6 +96,9 @@ export interface AdminMessages {
   toastInvalidDocUrl: string;
   toastDocUnknownCategory: string;
   toastDocUnknownField: string;
+  toastDocNeedsEmail: string;
+  toastDocNeedsTemplateLink: string;
+  toastInvalidDomains: string;
   toastNoCron: string;
 
   omitInputLabel: string;
@@ -237,9 +240,12 @@ const en: Locale = {
     toastInvalidFont: 'Email font must be a CSS font-family list (the characters <>"{};\\ are not allowed).',
     toastInvalidNumber: (label, min, max) => `${label} must be a whole number from ${min} to ${max}.`,
     toastDocNeedsAutoreply: "Turn on the auto-reply to send documents.",
-    toastInvalidDocUrl: "Document URL must start with https://.",
+    toastInvalidDocUrl: "Document URL must be an https:// address without a user name, up to 2000 characters.",
     toastDocUnknownCategory: "Document request option must match an option of the select field.",
-    toastDocUnknownField: "Fields optional for document requests must be names from the field definitions.",
+    toastDocUnknownField: "Fields optional for document requests must be names from the field definitions, except the email field.",
+    toastDocNeedsEmail: "Document requests need an email field in the field definitions.",
+    toastDocNeedsTemplateLink: "Add {{docUrl}} to the custom templates to send documents.",
+    toastInvalidDomains: "Domains without a domain limit must be domain names such as example.com, one per line.",
     toastNoCron: "Automatic deletion is not available because this site cannot run scheduled tasks.",
 
     omitInputLabel: "Leave the submitted text out of the auto-reply",
@@ -249,8 +255,8 @@ const en: Locale = {
     limitEmailPerDayLabel: "Limit per email address per day (0 = off)",
     limitDomainPerDayLabel: "Limit per email domain per day (0 = off)",
     limitFreeMailDomainsLabel: "Domains without a domain limit",
-    limitFreeMailDomainsPlaceholder: "One per line. Blank = common free mail services",
-    limitUtcOffsetMinutesLabel: "Day boundary (minutes from UTC, Japan = 540)",
+    limitFreeMailDomainsPlaceholder: "One per line. Replaces the built-in list. Blank = common free mail services",
+    limitUtcOffsetMinutesLabel: "Time zone for daily limits (minutes from UTC, Japan = 540)",
     docCategoryValueLabel: "Document request option",
     docCategoryValuePlaceholder: "The select option that requests a document. Blank = off",
     docUrlLabel: "Document URL",
@@ -266,7 +272,7 @@ const en: Locale = {
     retentionLastRun: (at) => `Automatic deletion last ran at ${at}.`,
     retentionNotRun: "Automatic deletion has not run yet. It runs once a day.",
     retentionStaleTitle: "Automatic deletion is not running",
-    retentionStaleBody: "No run in the last two days. Check the cron trigger and the scheduled() handler of the Worker.",
+    retentionStaleBody: "No run in the last two days. Check the cron trigger, the scheduled() handler and the logs of the Worker.",
 
     turnstileStatusSet: "Turnstile secret key: configured.",
     turnstileStatusMissing:
@@ -386,9 +392,12 @@ const ja: Locale = {
     toastInvalidFont: 'メールフォントは CSS の font-family 形式で入力してください（<>"{};\\ は使用できません）',
     toastInvalidNumber: (label, min, max) => `${label}は${min}から${max}までの整数で入力してください`,
     toastDocNeedsAutoreply: "資料を送るには、自動返信をオンにしてください",
-    toastInvalidDocUrl: "資料のURLは https:// で始まるアドレスを入力してください",
+    toastInvalidDocUrl: "資料のURLは、https:// で始まる2000字までのアドレスを入力してください。ユーザー名は入れられません",
     toastDocUnknownCategory: "資料請求の選択肢は、選択式の項目にある選択肢を入力してください",
-    toastDocUnknownField: "資料請求で任意にする項目は、フィールド定義にある名前を入力してください",
+    toastDocUnknownField: "資料請求で任意にする項目は、フィールド定義にある名前を入力してください。メールアドレスの項目は任意にできません",
+    toastDocNeedsEmail: "資料を送るには、フィールド定義にメールアドレスの項目が必要です",
+    toastDocNeedsTemplateLink: "資料を送るには、カスタムテンプレートに {{docUrl}} を入れてください",
+    toastInvalidDomains: "ドメインの上限を使わないドメインは、example.com の形で1行に1つ入力してください",
     toastNoCron: "このサイトでは定期処理を使えないため、自動削除を設定できません",
 
     omitInputLabel: "自動返信に、入力された内容を載せない",
@@ -398,8 +407,8 @@ const ja: Locale = {
     limitEmailPerDayLabel: "同じメールアドレスの1日の上限（0でオフ）",
     limitDomainPerDayLabel: "同じドメインの1日の上限（0でオフ）",
     limitFreeMailDomainsLabel: "ドメインの上限を使わないドメイン",
-    limitFreeMailDomainsPlaceholder: "1行に1つ。空欄で主なフリーメール",
-    limitUtcOffsetMinutesLabel: "日付の変わる時刻（UTCとの差、分。日本は540）",
+    limitFreeMailDomainsPlaceholder: "1行に1つ。入力すると既定の一覧と置き換え。空欄で主なフリーメール",
+    limitUtcOffsetMinutesLabel: "1日の区切りの時差（UTCとの差、分。日本は540）",
     docCategoryValueLabel: "資料請求の選択肢",
     docCategoryValuePlaceholder: "資料請求とする選択肢。空欄でオフ",
     docUrlLabel: "資料のURL",
@@ -415,7 +424,7 @@ const ja: Locale = {
     retentionLastRun: (at) => `自動削除の最終実行: ${at}`,
     retentionNotRun: "自動削除はまだ実行されていません。1日に1回実行します。",
     retentionStaleTitle: "自動削除が動いていません",
-    retentionStaleBody: "2日以上、実行の記録がありません。Workerのcronの設定とscheduled()を確認してください。",
+    retentionStaleBody: "2日以上、実行の記録がありません。Workerのcronの設定、scheduled()、ログを確認してください。",
 
     turnstileStatusSet: "Turnstile シークレットキー: 設定済み",
     turnstileStatusMissing: "Turnstile シークレットキー: 未設定 — 設定するまでフォーム送信は受け付けられません",

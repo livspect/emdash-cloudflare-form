@@ -181,8 +181,14 @@ Four limits, each off at `0`:
 - A submission over a limit gets `{ "ok": false, "error": "rate_limited" }`.
 - If the submission cannot be counted, it is refused with
   `rate_limit_unavailable` instead of being let through.
-- Counters store hashes, never the address, domain or IP. Expired ones are
-  removed as new submissions arrive.
+- "Per day" is a calendar day in UTC. Set **Time zone for daily limits** to
+  move the boundary (540 for Japan).
+- The list of free mail domains replaces the built-in one, so include every
+  service that should stay uncounted.
+- Counters store hashes instead of the address, domain or IP. The hashes are
+  not anonymous: an IP address can be found again by trying all of them.
+  Expired counters are removed as new submissions arrive, and all of them when
+  the limits are turned off.
 - The IP comes from `cf-connecting-ip`. If another Worker forwards requests to
   this one, make sure that header still arrives; without it, every visitor
   shares one counter.
@@ -205,7 +211,9 @@ the usual auto-reply:
   when this option is chosen.
 - Subject, heading, text and button label have defaults per language.
 
-The auto-reply must be on. The document email never contains the submitted text.
+The auto-reply must be on, and the field definitions must have an email field.
+Custom templates must show `{{docUrl}}` themselves. The document email never
+contains the submitted text.
 
 ### Automatic deletion
 
@@ -226,8 +234,8 @@ export default { fetch: handler.fetch, scheduled: createScheduledHandler() };
 ```
 
 The settings page shows the last run and warns when there was none for two days.
-Lowering the period deletes submissions that are already stored; this cannot be
-undone.
+Turning it on or lowering the period also deletes submissions that are already
+stored, at the next run (18:17 UTC); this cannot be undone.
 
 ## Custom templates
 

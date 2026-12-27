@@ -76,10 +76,11 @@ export function setup(settings: Record<string, string> = {}, { cron = true } = {
   const turnstile = vi.fn(async (..._args: unknown[]) => Response.json({ success: true }));
   vi.stubGlobal("fetch", turnstile);
   const cronAccess = { schedule: vi.fn(async () => undefined), cancel: vi.fn(async () => undefined) };
+  const kvSet = vi.fn(async (k: string, v: unknown) => void kv.set(k, v));
   const ctx = {
     kv: {
       get: async (k: string) => kv.get(k) ?? null,
-      set: async (k: string, v: unknown) => void kv.set(k, v),
+      set: (k: string, v: unknown) => kvSet(k, v),
       delete: async (k: string) => kv.delete(k),
       list: async (prefix = "") => [...kv].filter(([k]) => k.startsWith(prefix)).map(([key, value]) => ({ key, value })),
     },
@@ -95,6 +96,7 @@ export function setup(settings: Record<string, string> = {}, { cron = true } = {
     );
   return {
     kv,
+    kvSet,
     submissions,
     limits,
     send,
@@ -119,6 +121,6 @@ export function setup(settings: Record<string, string> = {}, { cron = true } = {
     open: () => call("admin", { type: "page_load", page: "/settings" }),
     save: (over: Record<string, unknown> = {}) =>
       call("admin", { type: "form_submit", action_id: "save_settings", values: { ...BASE_VALUES, ...over } }),
-    runCron: (name = "purge") => (plugin.hooks.cron as (e: unknown, c: unknown) => Promise<void>)({ name }, ctx),
+    runCron: (name = "purge") => (plugin.hooks.cron.handler as (e: unknown, c: unknown) => Promise<void>)({ name }, ctx),
   };
 }

@@ -151,6 +151,25 @@ describe("limit settings", () => {
     expect(s.kv).toEqual(before);
   });
 
+  it.each(["@corp.example", "https://corp.example", "corp", "corp.example mail.example"])(
+    "refuses %s as a domain without a limit",
+    async (limitFreeMailDomains) => {
+      const s = setup();
+      const before = new Map(s.kv);
+      expect((await s.save({ limitDomainPerDay: 1, limitFreeMailDomains })).toast.type).toBe("error");
+      expect(s.kv).toEqual(before);
+    },
+  );
+
+  it("deletes the counters when the limits are turned off", async () => {
+    const s = setup({ limitIpPerDay: "5" });
+    await s.submit();
+    expect((await s.save({ limitIpPerDay: 5 })).toast.type).toBe("success");
+    expect(s.limits.rows.size).toBe(1);
+    expect((await s.save()).toast.type).toBe("success");
+    expect(s.limits.rows.size).toBe(0);
+  });
+
   it("saves numbers and shows them again", async () => {
     const s = setup();
     expect((await s.save({ limitIpPerWindow: 3, limitUtcOffsetMinutes: "540" })).toast.type).toBe("success");
@@ -173,6 +192,8 @@ describe("keys", () => {
 
   it("keeps dots outside Gmail", () => {
     expect(emailKey("A.B+tag@Example.com")).toEqual({ key: "a.b@example.com", domain: "example.com" });
+    expect(emailKey("a@example.com.").domain).toBe("example.com");
+    expect(emailKey("a@例え.jp").domain).toBe("xn--r8jz45g.jp");
     expect(emailKey("nope")).toEqual({ key: "nope", domain: "" });
   });
 });

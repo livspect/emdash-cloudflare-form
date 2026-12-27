@@ -62,9 +62,15 @@ export function splitNames(s: string): string[] {
     .filter((x) => x !== "");
 }
 
+/** A bare domain such as `example.com`, as compared with the submitted address. */
+export function isDomain(value: string): boolean {
+  return /^(?!-)[^\s@/:.]+(\.[^\s@/:.]+)+$/.test(value);
+}
+
 /** The document link goes into an email: https only, no credentials. */
 export function isDocumentUrl(value: string): boolean {
-  if (value.length > 2000) return false;
+  // The value is mailed as typed, so refuse spellings that only new URL() repairs.
+  if (value.length > 2000 || !/^https:\/\/[^\s\\/]/.test(value)) return false;
   try {
     const u = new URL(value);
     return u.protocol === "https:" && u.username === "" && u.password === "";

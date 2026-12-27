@@ -59,9 +59,12 @@ const LOCALES = {
 			toastInvalidFont: "Email font must be a CSS font-family list (the characters <>\"{};\\ are not allowed).",
 			toastInvalidNumber: (label, min, max) => `${label} must be a whole number from ${min} to ${max}.`,
 			toastDocNeedsAutoreply: "Turn on the auto-reply to send documents.",
-			toastInvalidDocUrl: "Document URL must start with https://.",
+			toastInvalidDocUrl: "Document URL must be an https:// address without a user name, up to 2000 characters.",
 			toastDocUnknownCategory: "Document request option must match an option of the select field.",
-			toastDocUnknownField: "Fields optional for document requests must be names from the field definitions.",
+			toastDocUnknownField: "Fields optional for document requests must be names from the field definitions, except the email field.",
+			toastDocNeedsEmail: "Document requests need an email field in the field definitions.",
+			toastDocNeedsTemplateLink: "Add {{docUrl}} to the custom templates to send documents.",
+			toastInvalidDomains: "Domains without a domain limit must be domain names such as example.com, one per line.",
 			toastNoCron: "Automatic deletion is not available because this site cannot run scheduled tasks.",
 			omitInputLabel: "Leave the submitted text out of the auto-reply",
 			limitIpPerWindowLabel: "Limit per IP address (short period, 0 = off)",
@@ -70,8 +73,8 @@ const LOCALES = {
 			limitEmailPerDayLabel: "Limit per email address per day (0 = off)",
 			limitDomainPerDayLabel: "Limit per email domain per day (0 = off)",
 			limitFreeMailDomainsLabel: "Domains without a domain limit",
-			limitFreeMailDomainsPlaceholder: "One per line. Blank = common free mail services",
-			limitUtcOffsetMinutesLabel: "Day boundary (minutes from UTC, Japan = 540)",
+			limitFreeMailDomainsPlaceholder: "One per line. Replaces the built-in list. Blank = common free mail services",
+			limitUtcOffsetMinutesLabel: "Time zone for daily limits (minutes from UTC, Japan = 540)",
 			docCategoryValueLabel: "Document request option",
 			docCategoryValuePlaceholder: "The select option that requests a document. Blank = off",
 			docUrlLabel: "Document URL",
@@ -86,7 +89,7 @@ const LOCALES = {
 			retentionLastRun: (at) => `Automatic deletion last ran at ${at}.`,
 			retentionNotRun: "Automatic deletion has not run yet. It runs once a day.",
 			retentionStaleTitle: "Automatic deletion is not running",
-			retentionStaleBody: "No run in the last two days. Check the cron trigger and the scheduled() handler of the Worker.",
+			retentionStaleBody: "No run in the last two days. Check the cron trigger, the scheduled() handler and the logs of the Worker.",
 			turnstileStatusSet: "Turnstile secret key: configured.",
 			turnstileStatusMissing: "Turnstile secret key: not configured — submissions are rejected until it is set.",
 			submissionsTitle: "Form Submissions",
@@ -223,9 +226,12 @@ const LOCALES = {
 			toastInvalidFont: "メールフォントは CSS の font-family 形式で入力してください（<>\"{};\\ は使用できません）",
 			toastInvalidNumber: (label, min, max) => `${label}は${min}から${max}までの整数で入力してください`,
 			toastDocNeedsAutoreply: "資料を送るには、自動返信をオンにしてください",
-			toastInvalidDocUrl: "資料のURLは https:// で始まるアドレスを入力してください",
+			toastInvalidDocUrl: "資料のURLは、https:// で始まる2000字までのアドレスを入力してください。ユーザー名は入れられません",
 			toastDocUnknownCategory: "資料請求の選択肢は、選択式の項目にある選択肢を入力してください",
-			toastDocUnknownField: "資料請求で任意にする項目は、フィールド定義にある名前を入力してください",
+			toastDocUnknownField: "資料請求で任意にする項目は、フィールド定義にある名前を入力してください。メールアドレスの項目は任意にできません",
+			toastDocNeedsEmail: "資料を送るには、フィールド定義にメールアドレスの項目が必要です",
+			toastDocNeedsTemplateLink: "資料を送るには、カスタムテンプレートに {{docUrl}} を入れてください",
+			toastInvalidDomains: "ドメインの上限を使わないドメインは、example.com の形で1行に1つ入力してください",
 			toastNoCron: "このサイトでは定期処理を使えないため、自動削除を設定できません",
 			omitInputLabel: "自動返信に、入力された内容を載せない",
 			limitIpPerWindowLabel: "同じIPアドレスの上限（短い時間、0でオフ）",
@@ -234,8 +240,8 @@ const LOCALES = {
 			limitEmailPerDayLabel: "同じメールアドレスの1日の上限（0でオフ）",
 			limitDomainPerDayLabel: "同じドメインの1日の上限（0でオフ）",
 			limitFreeMailDomainsLabel: "ドメインの上限を使わないドメイン",
-			limitFreeMailDomainsPlaceholder: "1行に1つ。空欄で主なフリーメール",
-			limitUtcOffsetMinutesLabel: "日付の変わる時刻（UTCとの差、分。日本は540）",
+			limitFreeMailDomainsPlaceholder: "1行に1つ。入力すると既定の一覧と置き換え。空欄で主なフリーメール",
+			limitUtcOffsetMinutesLabel: "1日の区切りの時差（UTCとの差、分。日本は540）",
 			docCategoryValueLabel: "資料請求の選択肢",
 			docCategoryValuePlaceholder: "資料請求とする選択肢。空欄でオフ",
 			docUrlLabel: "資料のURL",
@@ -250,7 +256,7 @@ const LOCALES = {
 			retentionLastRun: (at) => `自動削除の最終実行: ${at}`,
 			retentionNotRun: "自動削除はまだ実行されていません。1日に1回実行します。",
 			retentionStaleTitle: "自動削除が動いていません",
-			retentionStaleBody: "2日以上、実行の記録がありません。Workerのcronの設定とscheduled()を確認してください。",
+			retentionStaleBody: "2日以上、実行の記録がありません。Workerのcronの設定、scheduled()、ログを確認してください。",
 			turnstileStatusSet: "Turnstile シークレットキー: 設定済み",
 			turnstileStatusMissing: "Turnstile シークレットキー: 未設定 — 設定するまでフォーム送信は受け付けられません",
 			submissionsTitle: "お問い合わせ送信履歴",
@@ -579,6 +585,16 @@ function renderEmail(templateId, input, custom) {
 */
 /** Domains that ignore dots in the local part. */
 const GMAIL_DOMAINS = /* @__PURE__ */ new Set(["gmail.com", "googlemail.com"]);
+/** One spelling per domain: no trailing dot, international names in ASCII. */
+function domainKey(domain) {
+	const d = domain.replace(/\.+$/, "");
+	if (/^[\x00-\x7f]*$/.test(d)) return d;
+	try {
+		return new URL(`http://${d}`).hostname;
+	} catch {
+		return d;
+	}
+}
 /**
 * The address to count by: lower-cased, without a `+tag`, and without dots for
 * Gmail. A value that is not an address is only lower-cased (empty domain).
@@ -591,7 +607,7 @@ function emailKey(email) {
 		domain: ""
 	};
 	let local = v.slice(0, at);
-	let domain = v.slice(at + 1);
+	let domain = domainKey(v.slice(at + 1));
 	const plus = local.indexOf("+");
 	if (plus > 0) local = local.slice(0, plus);
 	if (GMAIL_DOMAINS.has(domain)) {
@@ -683,6 +699,13 @@ async function pruneLimits(limits, now, max = PRUNE_BATCH) {
 		limit: max
 	});
 	return items.length > 0 ? limits.deleteMany(items.map((i) => i.id)) : 0;
+}
+/** Delete every counter, once the limits are turned off. */
+async function clearLimits(limits) {
+	for (;;) {
+		const { items } = await limits.query({ limit: 100 });
+		if (items.length === 0 || await limits.deleteMany(items.map((i) => i.id)) === 0) return;
+	}
 }
 /**
 * Count this submission against every configured limit. `unavailable` means it
@@ -808,9 +831,13 @@ function parseNumberSetting(name, value) {
 function splitNames(s) {
 	return s.split(/[\n,]/).map((x) => x.trim()).filter((x) => x !== "");
 }
+/** A bare domain such as `example.com`, as compared with the submitted address. */
+function isDomain(value) {
+	return /^(?!-)[^\s@/:.]+(\.[^\s@/:.]+)+$/.test(value);
+}
 /** The document link goes into an email: https only, no credentials. */
 function isDocumentUrl(value) {
-	if (value.length > 2e3) return false;
+	if (value.length > 2e3 || !/^https:\/\/[^\s\\/]/.test(value)) return false;
 	try {
 		const u = new URL(value);
 		return u.protocol === "https:" && u.username === "" && u.password === "";
@@ -1574,23 +1601,20 @@ async function saveSettings(ctx, values) {
 			if (values.autoresponder !== true) return refuse(t.toastDocNeedsAutoreply);
 			if (!isDocumentUrl(textOf(values.docUrl))) return refuse(t.toastInvalidDocUrl);
 			if (!select?.options?.includes(docCategory)) return refuse(t.toastDocUnknownCategory);
-			if (!splitNames(textOf(values.docOptionalFields)).every((n) => fields.some((f) => f.name === n))) return refuse(t.toastDocUnknownField);
+			const emailField = fields.find((f) => f.type === "email");
+			if (!emailField) return refuse(t.toastDocNeedsEmail);
+			if (!splitNames(textOf(values.docOptionalFields)).every((n) => fields.some((f) => f.name === n) && n !== emailField.name)) return refuse(t.toastDocUnknownField);
+			if (values.template === "custom") {
+				if (![textOf(values.customHtml), textOf(values.customText)].filter((s) => s !== "").every((s) => s.includes("docUrl"))) return refuse(t.toastDocNeedsTemplateLink);
+			}
 		}
-		const wasOn = Boolean(await getStr(ctx, "settings:retentionDays"));
-		if (numbers.retentionDays > 0) {
-			if (!ctx.cron) return refuse(t.toastNoCron);
-			await ctx.cron.schedule(PURGE_TASK, { schedule: PURGE_SCHEDULE });
-			if (!wasOn) await ctx.kv.set(STATE_RETENTION_SINCE, (/* @__PURE__ */ new Date()).toISOString());
-		}
-		for (const name of NUMBER_SETTING_NAMES) {
+		if (!splitNames(textOf(values.limitFreeMailDomains)).every(isDomain)) return refuse(t.toastInvalidDomains);
+		if (numbers.retentionDays > 0 && !ctx.cron) return refuse(t.toastNoCron);
+		const saveNumber = async (name) => {
 			const isDefault = numbers[name] === NUMBER_SETTINGS[name].def;
 			await setStr(`settings:${name}`, isDefault ? "" : String(numbers[name]));
-		}
-		if (numbers.retentionDays === 0 && wasOn) {
-			await ctx.cron?.cancel(PURGE_TASK);
-			await ctx.kv.delete(STATE_RETENTION_SINCE);
-			await ctx.kv.delete(STATE_LAST_PURGE);
-		}
+		};
+		for (const name of NUMBER_SETTING_NAMES) if (name !== "retentionDays") await saveNumber(name);
 		for (const name of TEXT_SETTING_NAMES) await setStr(`settings:${name}`, values[name]);
 		await setStr("settings:autoreplyOmitInput", values.autoreplyOmitInput === true ? "1" : "");
 		await setStr(K.orgName, values.orgName);
@@ -1613,6 +1637,22 @@ async function saveSettings(ctx, values) {
 		if (values.autoresponder === true) await ctx.kv.set(K.autoresponder, "1");
 		else await ctx.kv.delete(K.autoresponder);
 		if (typeof values.turnstileSecret === "string" && values.turnstileSecret.trim()) await ctx.kv.set(K.turnstileSecret, values.turnstileSecret.trim());
+		if (ctx.storage.limits && !limitsEnabled(limitConfigOf(await loadOptions(ctx)))) try {
+			await clearLimits(ctx.storage.limits);
+		} catch (err) {
+			ctx.log.error("Failed to delete the limit counters", err);
+		}
+		const wasOn = Boolean(await getStr(ctx, STATE_RETENTION_SINCE));
+		if (numbers.retentionDays > 0) {
+			await ctx.cron.schedule(PURGE_TASK, { schedule: PURGE_SCHEDULE });
+			if (!wasOn) await ctx.kv.set(STATE_RETENTION_SINCE, (/* @__PURE__ */ new Date()).toISOString());
+		}
+		await saveNumber("retentionDays");
+		if (numbers.retentionDays === 0 && wasOn) {
+			await ctx.cron?.cancel(PURGE_TASK);
+			await ctx.kv.delete(STATE_LAST_PURGE);
+			await ctx.kv.delete(STATE_RETENTION_SINCE);
+		}
 		return {
 			...await buildSettingsPage(ctx),
 			toast: {
@@ -1693,7 +1733,10 @@ async function handleCron(event, ctx) {
 	await runPurge(ctx, (await loadOptions(ctx)).numbers.retentionDays, Date.now());
 }
 var sandbox_entry_default = {
-	hooks: { cron: handleCron },
+	hooks: { cron: {
+		handler: handleCron,
+		timeout: 3e4
+	} },
 	routes: {
 		submit: {
 			public: true,

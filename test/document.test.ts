@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { setup } from "./fake-context";
+import { FIELDS, setup } from "./fake-context";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -102,7 +102,13 @@ describe("document requests", () => {
     ["the auto-reply is off", { autoresponder: false }],
     ["the URL is not https", { docUrl: "http://example.com/a.pdf" }],
     ["the option does not exist", { docCategoryValue: "Brochures" }],
+    ["the URL only works after repair", { docUrl: "https:example.com/a.pdf" }],
+    ["the URL holds a user name", { docUrl: "https://user@example.com/a.pdf" }],
     ["an optional field does not exist", { docOptionalFields: "subjcet" }],
+    ["the email field is made optional", { docOptionalFields: "subject,email" }],
+    ["no field takes an address", { fields: JSON.stringify(FIELDS.filter((f) => f.type !== "email")) }],
+    ["the custom HTML has no place for the link", { template: "custom", customHtml: "<p>{{heading}}</p>" }],
+    ["the custom text has no place for the link", { template: "custom", customHtml: "{{docUrl}}", customText: "{{heading}}" }],
   ])("refuses to save when %s", async (_case, over) => {
     const s = setup();
     const before = new Map(s.kv);
@@ -114,5 +120,11 @@ describe("document requests", () => {
     const s = setup();
     expect((await s.save(DOC)).toast.type).toBe("success");
     expect(s.kv.get("settings:docUrl")).toBe(URL_OK);
+  });
+
+  it("saves it with custom templates that show the link", async () => {
+    const s = setup();
+    const over = { template: "custom", customHtml: '<a href="{{docUrl}}">{{docButtonLabel}}</a>', customText: "{{docUrl}}" };
+    expect((await s.save({ ...DOC, ...over })).toast.type).toBe("success");
   });
 });

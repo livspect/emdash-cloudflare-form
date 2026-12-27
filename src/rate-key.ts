@@ -7,6 +7,17 @@
 /** Domains that ignore dots in the local part. */
 const GMAIL_DOMAINS: ReadonlySet<string> = new Set(["gmail.com", "googlemail.com"]);
 
+/** One spelling per domain: no trailing dot, international names in ASCII. */
+function domainKey(domain: string): string {
+  const d = domain.replace(/\.+$/, "");
+  if (/^[\x00-\x7f]*$/.test(d)) return d;
+  try {
+    return new URL(`http://${d}`).hostname;
+  } catch {
+    return d;
+  }
+}
+
 /**
  * The address to count by: lower-cased, without a `+tag`, and without dots for
  * Gmail. A value that is not an address is only lower-cased (empty domain).
@@ -16,7 +27,7 @@ export function emailKey(email: string): { key: string; domain: string } {
   const at = v.lastIndexOf("@");
   if (at <= 0 || at === v.length - 1) return { key: v, domain: "" };
   let local = v.slice(0, at);
-  let domain = v.slice(at + 1);
+  let domain = domainKey(v.slice(at + 1));
   const plus = local.indexOf("+");
   if (plus > 0) local = local.slice(0, plus);
   if (GMAIL_DOMAINS.has(domain)) {

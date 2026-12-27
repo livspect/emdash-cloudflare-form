@@ -265,7 +265,10 @@ declare function handleCron(event: {
 }, ctx: PluginContext): Promise<void>;
 declare const _default: {
   hooks: {
-    cron: typeof handleCron;
+    cron: {
+      handler: typeof handleCron;
+      timeout: number;
+    };
   };
   routes: {
     submit: {

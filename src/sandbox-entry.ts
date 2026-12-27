@@ -27,9 +27,10 @@
 import type { PluginContext, SandboxedPlugin, SandboxedRouteContext, SandboxedRequest } from "emdash/plugin";
 import { env as cfEnv } from "cloudflare:workers";
 import { renderEmail, type BrandConfig, type DocumentReply, type RenderInput } from "./templates.js";
-import { limitsEnabled, pruneLimits, takeSubmission } from "./limits.js";
+import { clearLimits, limitsEnabled, pruneLimits, takeSubmission } from "./limits.js";
 import {
   isDocumentUrl,
+  isDomain,
   limitConfigOf,
   loadOptions,
   NUMBER_SETTING_NAMES,
@@ -546,27 +547,26 @@ async function saveSettings(ctx: PluginContext, values: Record<string, unknown>)
       if (values.autoresponder !== true) return refuse(t.toastDocNeedsAutoreply);
       if (!isDocumentUrl(textOf(values.docUrl))) return refuse(t.toastInvalidDocUrl);
       if (!select?.options?.includes(docCategory)) return refuse(t.toastDocUnknownCategory);
-      if (!splitNames(textOf(values.docOptionalFields)).every((n) => fields.some((f) => f.name === n))) {
+      const emailField = fields.find((f) => f.type === "email");
+      if (!emailField) return refuse(t.toastDocNeedsEmail);
+      const optional = splitNames(textOf(values.docOptionalFields));
+      if (!optional.every((n) => fields.some((f) => f.name === n) && n !== emailField.name)) {
         return refuse(t.toastDocUnknownField);
       }
+      // A custom template written for the other emails has no place for the link.
+      if (values.template === "custom") {
+        const templates = [textOf(values.customHtml), textOf(values.customText)].filter((s) => s !== "");
+        if (!templates.every((s) => s.includes("docUrl"))) return refuse(t.toastDocNeedsTemplateLink);
+      }
     }
+    if (!splitNames(textOf(values.limitFreeMailDomains)).every(isDomain)) return refuse(t.toastInvalidDomains);
+    if (numbers.retentionDays > 0 && !ctx.cron) return refuse(t.toastNoCron);
 
-    // Schedule first: a saved retention period must never lack its task.
-    const wasOn = Boolean(await getStr(ctx, "settings:retentionDays"));
-    if (numbers.retentionDays > 0) {
-      if (!ctx.cron) return refuse(t.toastNoCron);
-      await ctx.cron.schedule(PURGE_TASK, { schedule: PURGE_SCHEDULE });
-      if (!wasOn) await ctx.kv.set(STATE_RETENTION_SINCE, new Date().toISOString());
-    }
-    for (const name of NUMBER_SETTING_NAMES) {
+    const saveNumber = async (name: NumberSetting) => {
       const isDefault = numbers[name] === NUMBER_SETTINGS[name].def;
       await setStr(`settings:${name}`, isDefault ? "" : String(numbers[name]));
-    }
-    if (numbers.retentionDays === 0 && wasOn) {
-      await ctx.cron?.cancel(PURGE_TASK);
-      await ctx.kv.delete(STATE_RETENTION_SINCE);
-      await ctx.kv.delete(STATE_LAST_PURGE);
-    }
+    };
+    for (const name of NUMBER_SETTING_NAMES) if (name !== "retentionDays") await saveNumber(name);
     for (const name of TEXT_SETTING_NAMES) await setStr(`settings:${name}`, values[name]);
     await setStr("settings:autoreplyOmitInput", values.autoreplyOmitInput === true ? "1" : "");
 
@@ -593,6 +593,28 @@ async function saveSettings(ctx: PluginContext, values: Record<string, unknown>)
     // secret: only overwrite when a new value is entered (blank = keep)
     if (typeof values.turnstileSecret === "string" && values.turnstileSecret.trim()) {
       await ctx.kv.set(K.turnstileSecret, values.turnstileSecret.trim());
+    }
+
+    if (ctx.storage.limits && !limitsEnabled(limitConfigOf(await loadOptions(ctx)))) {
+      try {
+        await clearLimits(ctx.storage.limits);
+      } catch (err) {
+        ctx.log.error("Failed to delete the limit counters", err as Error);
+      }
+    }
+
+    // Last, so that a save that fails halfway never starts deleting. The task
+    // comes before the period, and its state goes last, so a retry completes it.
+    const wasOn = Boolean(await getStr(ctx, STATE_RETENTION_SINCE));
+    if (numbers.retentionDays > 0) {
+      await ctx.cron!.schedule(PURGE_TASK, { schedule: PURGE_SCHEDULE });
+      if (!wasOn) await ctx.kv.set(STATE_RETENTION_SINCE, new Date().toISOString());
+    }
+    await saveNumber("retentionDays");
+    if (numbers.retentionDays === 0 && wasOn) {
+      await ctx.cron?.cancel(PURGE_TASK);
+      await ctx.kv.delete(STATE_LAST_PURGE);
+      await ctx.kv.delete(STATE_RETENTION_SINCE);
     }
 
     return { ...(await buildSettingsPage(ctx)), toast: { message: t.toastSaved, type: "success" } };
@@ -659,7 +681,8 @@ async function handleCron(event: { name: string }, ctx: PluginContext) {
 }
 
 export default {
-  hooks: { cron: handleCron },
+  // Up to 1,000 submissions are deleted per run; the default of 5 s may be too short.
+  hooks: { cron: { handler: handleCron, timeout: 30_000 } },
   routes: {
     submit: { public: true, handler: handleSubmit },
     config: { public: true, handler: handleConfig },

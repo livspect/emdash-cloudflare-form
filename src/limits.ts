@@ -81,6 +81,14 @@ export async function pruneLimits(limits: Collection, now: number, max = PRUNE_B
   return items.length > 0 ? limits.deleteMany(items.map((i) => i.id)) : 0;
 }
 
+/** Delete every counter, once the limits are turned off. */
+export async function clearLimits(limits: Collection): Promise<void> {
+  for (;;) {
+    const { items } = await limits.query({ limit: 100 });
+    if (items.length === 0 || (await limits.deleteMany(items.map((i) => i.id))) === 0) return;
+  }
+}
+
 /**
  * Count this submission against every configured limit. `unavailable` means it
  * could not be counted; the caller must not store or send anything then.
