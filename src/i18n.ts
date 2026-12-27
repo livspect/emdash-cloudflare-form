@@ -91,6 +91,38 @@ export interface AdminMessages {
   toastInvalidFrom: string;
   toastInvalidFields: string;
   toastInvalidFont: string;
+  toastInvalidNumber: (label: string, min: number, max: number) => string;
+  toastDocNeedsAutoreply: string;
+  toastInvalidDocUrl: string;
+  toastDocUnknownCategory: string;
+  toastDocUnknownField: string;
+  toastNoCron: string;
+
+  omitInputLabel: string;
+  limitIpPerWindowLabel: string;
+  limitIpWindowMinutesLabel: string;
+  limitIpPerDayLabel: string;
+  limitEmailPerDayLabel: string;
+  limitDomainPerDayLabel: string;
+  limitFreeMailDomainsLabel: string;
+  limitFreeMailDomainsPlaceholder: string;
+  limitUtcOffsetMinutesLabel: string;
+  docCategoryValueLabel: string;
+  docCategoryValuePlaceholder: string;
+  docUrlLabel: string;
+  docUrlPlaceholder: string;
+  docSubjectLabel: string;
+  docHeadingLabel: string;
+  docBodyLabel: string;
+  docButtonLabelLabel: string;
+  docOptionalFieldsLabel: string;
+  docOptionalFieldsPlaceholder: string;
+  retentionDaysLabel: string;
+
+  retentionLastRun: (at: string) => string;
+  retentionNotRun: string;
+  retentionStaleTitle: string;
+  retentionStaleBody: string;
 
   /** Status line for the Turnstile secret (secret inputs can't show values). */
   turnstileStatusSet: string;
@@ -119,6 +151,9 @@ export interface EmailMessages {
   autoreplyBodyHtml: string;
   /** Auto-reply body paragraph (plain-text lines). */
   autoreplyBodyText: string[];
+  /** The same two, for replies that leave out the submitted text. */
+  autoreplyBodyHtmlNoInput: string;
+  autoreplyBodyTextNoInput: string[];
   /** Plain-text intro for the notification email. */
   notifyIntroText: string;
   /** Preheader text shown in the inbox preview. */
@@ -130,6 +165,10 @@ export interface Defaults {
   orgName: string;
   notifySubject: string;
   autoresponderSubject: string;
+  docSubject: string;
+  docHeading: string;
+  docBody: string;
+  docButtonLabel: string;
   /** Fallback word used where a category is expected but missing. */
   categoryFallback: string;
   fields: FieldDef[];
@@ -196,6 +235,38 @@ const en: Locale = {
     toastInvalidFrom: "From must be in the form name@domain or Name <name@domain>.",
     toastInvalidFields: "Field definitions are not valid JSON.",
     toastInvalidFont: 'Email font must be a CSS font-family list (the characters <>"{};\\ are not allowed).',
+    toastInvalidNumber: (label, min, max) => `${label} must be a whole number from ${min} to ${max}.`,
+    toastDocNeedsAutoreply: "Turn on the auto-reply to send documents.",
+    toastInvalidDocUrl: "Document URL must start with https://.",
+    toastDocUnknownCategory: "Document request option must match an option of the select field.",
+    toastDocUnknownField: "Fields optional for document requests must be names from the field definitions.",
+    toastNoCron: "Automatic deletion is not available because this site cannot run scheduled tasks.",
+
+    omitInputLabel: "Leave the submitted text out of the auto-reply",
+    limitIpPerWindowLabel: "Limit per IP address (short period, 0 = off)",
+    limitIpWindowMinutesLabel: "Length of the short period (minutes)",
+    limitIpPerDayLabel: "Limit per IP address per day (0 = off)",
+    limitEmailPerDayLabel: "Limit per email address per day (0 = off)",
+    limitDomainPerDayLabel: "Limit per email domain per day (0 = off)",
+    limitFreeMailDomainsLabel: "Domains without a domain limit",
+    limitFreeMailDomainsPlaceholder: "One per line. Blank = common free mail services",
+    limitUtcOffsetMinutesLabel: "Day boundary (minutes from UTC, Japan = 540)",
+    docCategoryValueLabel: "Document request option",
+    docCategoryValuePlaceholder: "The select option that requests a document. Blank = off",
+    docUrlLabel: "Document URL",
+    docUrlPlaceholder: "https://example.com/brochure.pdf",
+    docSubjectLabel: "Document email subject",
+    docHeadingLabel: "Document email heading",
+    docBodyLabel: "Document email text",
+    docButtonLabelLabel: "Document email button",
+    docOptionalFieldsLabel: "Fields optional for document requests",
+    docOptionalFieldsPlaceholder: "Field names, comma separated",
+    retentionDaysLabel: "Delete submissions after (days, 0 = keep)",
+
+    retentionLastRun: (at) => `Automatic deletion last ran at ${at}.`,
+    retentionNotRun: "Automatic deletion has not run yet. It runs once a day.",
+    retentionStaleTitle: "Automatic deletion is not running",
+    retentionStaleBody: "No run in the last two days. Check the cron trigger and the scheduled() handler of the Worker.",
 
     turnstileStatusSet: "Turnstile secret key: configured.",
     turnstileStatusMissing:
@@ -222,6 +293,12 @@ const en: Locale = {
       "We have received your inquiry with the details below. A member of our team will get back to you within 2 business days.",
       "",
     ],
+    autoreplyBodyHtmlNoInput:
+      "Thank you for contacting us. We have received your inquiry. A member of our team will get back to you <strong>within 2 business days</strong>.",
+    autoreplyBodyTextNoInput: [
+      "Thank you for contacting us.",
+      "We have received your inquiry. A member of our team will get back to you within 2 business days.",
+    ],
     notifyIntroText: "A new inquiry has been received.",
     preheaderNew: "New inquiry",
     preheaderReceived: "We have received your inquiry",
@@ -230,6 +307,10 @@ const en: Locale = {
     orgName: "Contact",
     notifySubject: "[Inquiry] {type} / {name}",
     autoresponderSubject: "We have received your inquiry",
+    docSubject: "The document you requested",
+    docHeading: "The document you requested",
+    docBody: "Thank you for your request.\nYou can open the document below.",
+    docButtonLabel: "Open the document",
     categoryFallback: "Inquiry",
     fields: [
       {
@@ -303,6 +384,38 @@ const ja: Locale = {
     toastInvalidFrom: "From は name@domain か Name <name@domain> 形式で入力してください",
     toastInvalidFields: "フィールド定義が不正なJSONです",
     toastInvalidFont: 'メールフォントは CSS の font-family 形式で入力してください（<>"{};\\ は使用できません）',
+    toastInvalidNumber: (label, min, max) => `${label}は${min}から${max}までの整数で入力してください`,
+    toastDocNeedsAutoreply: "資料を送るには、自動返信をオンにしてください",
+    toastInvalidDocUrl: "資料のURLは https:// で始まるアドレスを入力してください",
+    toastDocUnknownCategory: "資料請求の選択肢は、選択式の項目にある選択肢を入力してください",
+    toastDocUnknownField: "資料請求で任意にする項目は、フィールド定義にある名前を入力してください",
+    toastNoCron: "このサイトでは定期処理を使えないため、自動削除を設定できません",
+
+    omitInputLabel: "自動返信に、入力された内容を載せない",
+    limitIpPerWindowLabel: "同じIPアドレスの上限（短い時間、0でオフ）",
+    limitIpWindowMinutesLabel: "短い時間の長さ（分）",
+    limitIpPerDayLabel: "同じIPアドレスの1日の上限（0でオフ）",
+    limitEmailPerDayLabel: "同じメールアドレスの1日の上限（0でオフ）",
+    limitDomainPerDayLabel: "同じドメインの1日の上限（0でオフ）",
+    limitFreeMailDomainsLabel: "ドメインの上限を使わないドメイン",
+    limitFreeMailDomainsPlaceholder: "1行に1つ。空欄で主なフリーメール",
+    limitUtcOffsetMinutesLabel: "日付の変わる時刻（UTCとの差、分。日本は540）",
+    docCategoryValueLabel: "資料請求の選択肢",
+    docCategoryValuePlaceholder: "資料請求とする選択肢。空欄でオフ",
+    docUrlLabel: "資料のURL",
+    docUrlPlaceholder: "https://example.com/brochure.pdf",
+    docSubjectLabel: "資料メールの件名",
+    docHeadingLabel: "資料メールの見出し",
+    docBodyLabel: "資料メールの本文",
+    docButtonLabelLabel: "資料メールのボタン",
+    docOptionalFieldsLabel: "資料請求で任意にする項目",
+    docOptionalFieldsPlaceholder: "項目の名前。カンマ区切り",
+    retentionDaysLabel: "お問い合わせの保存日数（0で削除しない）",
+
+    retentionLastRun: (at) => `自動削除の最終実行: ${at}`,
+    retentionNotRun: "自動削除はまだ実行されていません。1日に1回実行します。",
+    retentionStaleTitle: "自動削除が動いていません",
+    retentionStaleBody: "2日以上、実行の記録がありません。Workerのcronの設定とscheduled()を確認してください。",
 
     turnstileStatusSet: "Turnstile シークレットキー: 設定済み",
     turnstileStatusMissing: "Turnstile シークレットキー: 未設定 — 設定するまでフォーム送信は受け付けられません",
@@ -328,6 +441,12 @@ const ja: Locale = {
       "以下の内容で受け付けいたしました。担当者より2営業日以内にご返信いたします。",
       "",
     ],
+    autoreplyBodyHtmlNoInput:
+      "このたびはお問い合わせいただき、誠にありがとうございます。お問い合わせを受け付けいたしました。担当者より<strong>2営業日以内</strong>にご返信いたします。",
+    autoreplyBodyTextNoInput: [
+      "このたびはお問い合わせいただき、誠にありがとうございます。",
+      "お問い合わせを受け付けいたしました。担当者より2営業日以内にご返信いたします。",
+    ],
     notifyIntroText: "新しいお問い合わせがありました。",
     preheaderNew: "新しいお問い合わせ",
     preheaderReceived: "お問い合わせを受け付けました",
@@ -336,6 +455,10 @@ const ja: Locale = {
     orgName: "お問い合わせ",
     notifySubject: "【お問い合わせ】{type} / {name} 様",
     autoresponderSubject: "お問い合わせを受け付けました",
+    docSubject: "資料をお送りします",
+    docHeading: "資料をお送りします",
+    docBody: "資料をご請求いただき、ありがとうございます。\n下記より資料をご覧いただけます。",
+    docButtonLabel: "資料を開く",
     categoryFallback: "お問い合わせ",
     fields: [
       {

@@ -11,6 +11,9 @@
  *                          so the site can render the form dynamically.
  *   - `admin`            — Block Kit settings page + submissions list.
  *
+ * Hooks:
+ *   - `cron`             — daily deletion of old submissions, when enabled.
+ *
  * Runtime config lives in the plugin KV (set on the settings page). The host
  * Worker must declare a `send_email` binding (default name `EMAIL`); the
  * plugin must run in-process (`plugins:`), not `sandboxed:`, so the binding
@@ -83,13 +86,18 @@ declare function handleConfig(_routeCtx: SandboxedRouteContext, ctx: PluginConte
   turnstileSiteKey: string;
   confirmMessage: string;
   fields: FieldDef[];
+  documentCategory: string;
+  documentOptionalFields: string[];
 }>;
 declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext): Promise<{
   blocks: ({
     type: string;
+    variant: string;
+    title: string;
+    description: string;
+  } | {
+    type: string;
     text: string;
-    submit?: undefined;
-    fields?: undefined;
   } | {
     type: string;
     submit: {
@@ -105,6 +113,8 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
       multiline?: undefined;
       required?: undefined;
       options?: undefined;
+      min?: undefined;
+      max?: undefined;
     } | {
       type: string;
       action_id: string;
@@ -114,6 +124,8 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
       initial_value: string;
       required?: undefined;
       options?: undefined;
+      min?: undefined;
+      max?: undefined;
     } | {
       type: string;
       action_id: string;
@@ -123,6 +135,8 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
       required: boolean;
       multiline?: undefined;
       options?: undefined;
+      min?: undefined;
+      max?: undefined;
     } | {
       type: string;
       action_id: string;
@@ -132,6 +146,8 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
       initial_value: string;
       required: boolean;
       options?: undefined;
+      min?: undefined;
+      max?: undefined;
     } | {
       multiline?: undefined;
       required?: undefined;
@@ -139,8 +155,10 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
       action_id: string;
       label: string;
       placeholder: string;
+      options?: undefined;
       initial_value?: undefined;
-      options?: undefined;
+      min?: undefined;
+      max?: undefined;
     } | {
       multiline?: undefined;
       required?: undefined;
@@ -150,6 +168,8 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
       label: string;
       initial_value: boolean;
       options?: undefined;
+      min?: undefined;
+      max?: undefined;
     } | {
       multiline?: undefined;
       required?: undefined;
@@ -159,6 +179,8 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
       label: string;
       initial_value: string;
       options?: undefined;
+      min?: undefined;
+      max?: undefined;
     } | {
       multiline?: undefined;
       required?: undefined;
@@ -171,8 +193,53 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
         value: string;
         label: string;
       }[];
+      min?: undefined;
+      max?: undefined;
+    } | {
+      multiline?: undefined;
+      required?: undefined;
+      placeholder?: undefined;
+      options?: undefined;
+      type: string;
+      action_id: string;
+      label: string;
+      initial_value: number;
+      min: 0;
+      max: 100000;
+    } | {
+      multiline?: undefined;
+      required?: undefined;
+      placeholder?: undefined;
+      options?: undefined;
+      type: string;
+      action_id: string;
+      label: string;
+      initial_value: number;
+      min: 1;
+      max: 1440;
+    } | {
+      multiline?: undefined;
+      required?: undefined;
+      placeholder?: undefined;
+      options?: undefined;
+      type: string;
+      action_id: string;
+      label: string;
+      initial_value: number;
+      min: -720;
+      max: 840;
+    } | {
+      multiline?: undefined;
+      required?: undefined;
+      placeholder?: undefined;
+      options?: undefined;
+      type: string;
+      action_id: string;
+      label: string;
+      initial_value: number;
+      min: 0;
+      max: 3650;
     })[];
-    text?: undefined;
   })[];
 } | {
   blocks: ({
@@ -193,7 +260,13 @@ declare function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext
     rows: Record<string, unknown>[];
   })[];
 }>;
+declare function handleCron(event: {
+  name: string;
+}, ctx: PluginContext): Promise<void>;
 declare const _default: {
+  hooks: {
+    cron: typeof handleCron;
+  };
   routes: {
     submit: {
       public: true;

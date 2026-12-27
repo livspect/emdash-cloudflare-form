@@ -24,6 +24,9 @@ form-submission endpoint and sends its own branded notifications.
   email subjects, confirmation message, and the email template text). Defaults
   to English; strings live in `src/i18n.ts`.
 - Delivery via the host Worker's `send_email` binding — no API keys.
+- Optional, all off by default (1.2.0+): **submission limits**, **document
+  requests**, auto-replies **without the submitted text**, and **automatic
+  deletion** of old submissions (see [Optional features](#optional-features)).
 
 ## Requirements
 
@@ -148,14 +151,83 @@ POST /_emdash/api/plugins/cf-form/submit
 
 Response: `{ "ok": true }` on success, or `{ "ok": false, "error": "..." }`
 (`turnstile_failed`, `required_fields`, `invalid_email`, `not_configured`,
-`send_failed`).
+`send_failed`, and with [submission limits](#submission-limits) `rate_limited`
+and `rate_limit_unavailable`).
 
 The public form config (active `language`, Turnstile site key, field
-definitions, confirmation message) is available at:
+definitions, confirmation message, `documentCategory`,
+`documentOptionalFields`) is available at:
 
 ```
 GET /_emdash/api/plugins/cf-form/config
 ```
+
+## Optional features
+
+Available from 1.2.0. A site that does not set them keeps working as before.
+
+### Submission limits
+
+Four limits, each off at `0`:
+
+| Setting | Counts |
+|---|---|
+| Per IP address, short period | Submissions in one window (default 10 minutes) |
+| Per IP address per day | IPv6 addresses are counted by /64 |
+| Per email address per day | `+tags`, letter case and Gmail dots are ignored |
+| Per email domain per day | Common free mail domains are not counted; the list can be replaced |
+
+- They are checked after Turnstile and before anything is stored or sent.
+- A submission over a limit gets `{ "ok": false, "error": "rate_limited" }`.
+- If the submission cannot be counted, it is refused with
+  `rate_limit_unavailable` instead of being let through.
+- Counters store hashes, never the address, domain or IP. Expired ones are
+  removed as new submissions arrive.
+- The IP comes from `cf-connecting-ip`. If another Worker forwards requests to
+  this one, make sure that header still arrives; without it, every visitor
+  shares one counter.
+
+### Auto-reply without the submitted text
+
+The auto-reply goes to an address nobody has verified. With **Leave the
+submitted text out of the auto-reply**, it contains no name, field value or
+message, so the form cannot be used to deliver someone's text to a third party.
+Custom templates receive empty values too.
+
+### Document requests
+
+One option of the select field can answer with a link to a document instead of
+the usual auto-reply:
+
+- **Document request option** — the option, exactly as in the field definitions.
+- **Document URL** — `https://` only.
+- **Fields optional for document requests** — required fields that may be blank
+  when this option is chosen.
+- Subject, heading, text and button label have defaults per language.
+
+The auto-reply must be on. The document email never contains the submitted text.
+
+### Automatic deletion
+
+**Delete submissions after (days)** deletes older submissions once a day, up to
+1,000 per run. EmDash runs the task only if the host Worker handles cron
+triggers. Add both:
+
+```jsonc
+// wrangler.jsonc
+{ "triggers": { "crons": ["* * * * *"] } }
+```
+
+```ts
+// the Worker entry
+import handler, { createScheduledHandler } from "@emdash-cms/cloudflare/worker";
+
+export default { fetch: handler.fetch, scheduled: createScheduledHandler() };
+```
+
+The settings page shows the last run and warns when there was none for two days.
+Lowering the period deletes submissions that are already stored; this cannot be
+undone.
 
 ## Custom templates
 
@@ -189,6 +261,7 @@ Variables:
 | `{{field.<name>}}` | Any submitted value by field name (e.g. `{{field.email}}`) |
 | `{{#pairs}}{{label}} {{value}}{{/pairs}}` | Loop over non-empty fields (message excluded) |
 | `{{isNotify}}` / `{{isAutoreply}}` | Email-kind flags for `{{#…}}` branches |
+| `{{isDocument}}` `{{docUrl}}` `{{docButtonLabel}}` `{{{docBodyHtml}}}` | Document reply (also an auto-reply); empty in other emails |
 | `{{preheader}}` `{{htmlLang}}` `{{autoFooterNote}}` `{{inquiryContentLabel}}` `{{{autoreplyBodyHtml}}}` | Locale strings |
 | `{{{rows}}}` | Prebuilt field table rows (branded style) |
 | `{{{messageBox}}}` | Prebuilt message box (empty when no message) |
@@ -211,7 +284,8 @@ Minimal example:
    submission, then sends the owner notification (required) and the submitter
    auto-reply (best-effort) via `env.EMAIL.send`.
 2. Email HTML/text is rendered by the selected template in `src/templates.ts`.
-3. Settings live in the plugin KV; submissions in plugin storage.
+3. Settings live in the plugin KV; submissions and limit counters in plugin
+   storage.
 
 ## Releasing
 

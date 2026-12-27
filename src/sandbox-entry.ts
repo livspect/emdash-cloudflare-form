@@ -11,6 +11,9 @@
  *                          so the site can render the form dynamically.
  *   - `admin`            — Block Kit settings page + submissions list.
  *
+ * Hooks:
+ *   - `cron`             — daily deletion of old submissions, when enabled.
+ *
  * Runtime config lives in the plugin KV (set on the settings page). The host
  * Worker must declare a `send_email` binding (default name `EMAIL`); the
  * plugin must run in-process (`plugins:`), not `sandboxed:`, so the binding
@@ -23,7 +26,27 @@
 
 import type { PluginContext, SandboxedPlugin, SandboxedRouteContext, SandboxedRequest } from "emdash/plugin";
 import { env as cfEnv } from "cloudflare:workers";
-import { renderEmail, type BrandConfig } from "./templates.js";
+import { renderEmail, type BrandConfig, type DocumentReply, type RenderInput } from "./templates.js";
+import { limitsEnabled, pruneLimits, takeSubmission } from "./limits.js";
+import {
+  isDocumentUrl,
+  limitConfigOf,
+  loadOptions,
+  NUMBER_SETTING_NAMES,
+  NUMBER_SETTINGS,
+  parseNumberSetting,
+  splitNames,
+  TEXT_SETTING_NAMES,
+  type NumberSetting,
+} from "./options.js";
+import {
+  isPurgeStale,
+  PURGE_SCHEDULE,
+  PURGE_TASK,
+  runPurge,
+  STATE_LAST_PURGE,
+  STATE_RETENTION_SINCE,
+} from "./retention.js";
 import {
   getLocale,
   defaultFields,
@@ -229,6 +252,7 @@ function getHeader(req: SandboxedRequest, name: string): string | undefined {
 
 async function handleSubmit(routeCtx: SandboxedRouteContext, ctx: PluginContext) {
   const cfg = await loadConfig(ctx);
+  const options = await loadOptions(ctx);
   const loc = getLocale(cfg.lang);
   const parsedFrom = parseFrom(cfg.from);
   if (!cfg.turnstileSecret || !parsedFrom || cfg.toEmails.length === 0) {
@@ -242,12 +266,28 @@ async function handleSubmit(routeCtx: SandboxedRouteContext, ctx: PluginContext)
   const token = clip(body.token ?? body["cf-turnstile-response"], 4000);
   if (!token) return { ok: false, error: "turnstile_missing" };
 
+  // special fields
+  const emailField = cfg.fields.find((f) => f.type === "email");
+  const textareaField = cfg.fields.find((f) => f.type === "textarea");
+  const selectField = cfg.fields.find((f) => f.type === "select") ?? cfg.fields.find((f) => f.name === "type");
+  const nameField = cfg.fields.find((f) => f.name === "name") ?? cfg.fields.find((f) => f.type === "text");
+
+  // a document request: one option of the select field, answered with a link
+  const { docCategoryValue, docUrl } = options.texts;
+  const isDocument =
+    docCategoryValue !== "" && selectField !== undefined && clip(body[selectField.name], 500) === docCategoryValue;
+  if (isDocument && (!cfg.autoresponder || !emailField || !isDocumentUrl(docUrl))) {
+    return { ok: false, error: "not_configured" };
+  }
+  const optionalNames = new Set(isDocument ? splitNames(options.texts.docOptionalFields) : []);
+
   // collect + validate fields
   const values: Record<string, string> = {};
   for (const f of cfg.fields) {
     const v = clip(body[f.name], f.type === "textarea" ? 5000 : 500);
     values[f.name] = v;
-    if (f.required && !v) return { ok: false, error: "required_fields", field: f.name };
+    const required = isDocument && f === emailField ? true : f.required && !optionalNames.has(f.name);
+    if (required && !v) return { ok: false, error: "required_fields", field: f.name };
     if (f.type === "email" && v && !EMAIL_RE.test(v)) return { ok: false, error: "invalid_email", field: f.name };
   }
 
@@ -256,11 +296,6 @@ async function handleSubmit(routeCtx: SandboxedRouteContext, ctx: PluginContext)
     return { ok: false, error: "turnstile_failed" };
   }
 
-  // derive special fields
-  const emailField = cfg.fields.find((f) => f.type === "email");
-  const textareaField = cfg.fields.find((f) => f.type === "textarea");
-  const selectField = cfg.fields.find((f) => f.type === "select") ?? cfg.fields.find((f) => f.name === "type");
-  const nameField = cfg.fields.find((f) => f.name === "name") ?? cfg.fields.find((f) => f.type === "text");
   const submitterEmail = emailField ? values[emailField.name] : "";
   const submitterName = nameField ? values[nameField.name] : "";
   const category = selectField ? values[selectField.name] : "";
@@ -269,6 +304,21 @@ async function handleSubmit(routeCtx: SandboxedRouteContext, ctx: PluginContext)
   const pairs = cfg.fields
     .filter((f) => f.type !== "textarea")
     .map((f) => ({ label: f.label, value: values[f.name] ?? "" }));
+
+  // submission limits: refuse before anything is stored or sent
+  const now = Date.now();
+  const limitConfig = limitConfigOf(options);
+  const taken = await takeSubmission(ctx, limitConfig, { ip, email: submitterEmail ?? "", now });
+  if (taken !== "allowed") {
+    return { ok: false, error: taken === "limited" ? "rate_limited" : "rate_limit_unavailable" };
+  }
+  if (limitsEnabled(limitConfig)) {
+    try {
+      await pruneLimits(ctx.storage.limits!, now);
+    } catch (err) {
+      ctx.log.error("Failed to delete expired limit counters", err as Error);
+    }
+  }
 
   // store submission (best-effort; do not fail the request on storage error)
   try {
@@ -314,16 +364,30 @@ async function handleSubmit(routeCtx: SandboxedRouteContext, ctx: PluginContext)
   // auto-reply to submitter — best-effort
   if (cfg.autoresponder && submitterEmail) {
     try {
+      const document: DocumentReply | undefined = isDocument
+        ? {
+            url: docUrl,
+            heading: options.texts.docHeading || loc.defaults.docHeading,
+            body: options.texts.docBody || loc.defaults.docBody,
+            buttonLabel: options.texts.docButtonLabel || loc.defaults.docButtonLabel,
+          }
+        : undefined;
+      // A document reply never repeats the input either: the address may belong
+      // to someone else, and the form must not carry a stranger's text to it.
+      const content: Pick<RenderInput, "pairs" | "values" | "message" | "submitterName" | "category" | "omitInput"> =
+        document || options.autoreplyOmitInput
+          ? { pairs: [], values: {}, message: "", submitterName: "", category: "", omitInput: true }
+          : { pairs, values, message, submitterName, category };
       const mail = renderEmail(
         cfg.template,
-        { kind: "autoreply", lang: cfg.lang, brand: cfg.brand, pairs, values, message, submitterName, category },
+        { kind: "autoreply", lang: cfg.lang, brand: cfg.brand, ...content, document },
         { html: cfg.customHtml, text: cfg.customText },
       );
       await binding.send({
         to: submitterEmail,
         from,
         replyTo: cfg.toEmails[0],
-        subject: cfg.autoresponderSubject,
+        subject: isDocument ? options.texts.docSubject || loc.defaults.docSubject : cfg.autoresponderSubject,
         html: mail.html,
         text: mail.text,
       });
@@ -338,18 +402,35 @@ async function handleSubmit(routeCtx: SandboxedRouteContext, ctx: PluginContext)
 // --- config route (public) ---------------------------------------------------
 async function handleConfig(_routeCtx: SandboxedRouteContext, ctx: PluginContext) {
   const cfg = await loadConfig(ctx);
+  const { texts } = await loadOptions(ctx);
   return {
     language: cfg.lang,
     turnstileSiteKey: cfg.turnstileSiteKey,
     confirmMessage: cfg.confirmMessage,
     fields: cfg.fields,
+    // "" / [] when document requests are off
+    documentCategory: texts.docCategoryValue,
+    documentOptionalFields: texts.docCategoryValue ? splitNames(texts.docOptionalFields) : [],
   };
 }
 
 // --- admin (Block Kit) -------------------------------------------------------
+async function retentionStatus(ctx: PluginContext, days: number, lang: Lang) {
+  if (days <= 0) return [];
+  const t = getLocale(lang).admin;
+  const lastRun = await getStr(ctx, STATE_LAST_PURGE);
+  if (isPurgeStale(lastRun, await getStr(ctx, STATE_RETENTION_SINCE), Date.now())) {
+    return [
+      { type: "banner", variant: "alert", title: t.retentionStaleTitle, description: t.retentionStaleBody },
+    ];
+  }
+  return [{ type: "section", text: lastRun ? t.retentionLastRun(lastRun) : t.retentionNotRun }];
+}
+
 async function buildSettingsPage(ctx: PluginContext) {
   const cfg = await loadConfig(ctx);
-  const t = getLocale(cfg.lang).admin;
+  const options = await loadOptions(ctx);
+  const { admin: t, defaults: d } = getLocale(cfg.lang);
   return {
     blocks: [
       { type: "header", text: t.settingsTitle },
@@ -363,6 +444,7 @@ async function buildSettingsPage(ctx: PluginContext) {
         type: "section",
         text: cfg.turnstileSecret ? t.turnstileStatusSet : t.turnstileStatusMissing,
       },
+      ...(await retentionStatus(ctx, options.numbers.retentionDays, cfg.lang)),
       {
         type: "form",
         submit: { label: t.saveButton, action_id: "save_settings" },
@@ -393,6 +475,22 @@ async function buildSettingsPage(ctx: PluginContext) {
           { type: "text_input", action_id: "customText", label: t.customTextLabel, placeholder: t.customTextPlaceholder, multiline: true, initial_value: cfg.customText },
           { type: "text_input", action_id: "confirmMessage", label: t.confirmMessageLabel, placeholder: t.confirmMessagePlaceholder, multiline: true, initial_value: cfg.confirmMessage },
           { type: "text_input", action_id: "fields", label: t.fieldsLabel, placeholder: t.fieldsPlaceholder, multiline: true, initial_value: JSON.stringify(cfg.fields, null, 2) },
+          { type: "toggle", action_id: "autoreplyOmitInput", label: t.omitInputLabel, initial_value: options.autoreplyOmitInput },
+          { type: "number_input", action_id: "limitIpPerWindow", label: t.limitIpPerWindowLabel, initial_value: options.numbers.limitIpPerWindow, min: NUMBER_SETTINGS.limitIpPerWindow.min, max: NUMBER_SETTINGS.limitIpPerWindow.max },
+          { type: "number_input", action_id: "limitIpWindowMinutes", label: t.limitIpWindowMinutesLabel, initial_value: options.numbers.limitIpWindowMinutes, min: NUMBER_SETTINGS.limitIpWindowMinutes.min, max: NUMBER_SETTINGS.limitIpWindowMinutes.max },
+          { type: "number_input", action_id: "limitIpPerDay", label: t.limitIpPerDayLabel, initial_value: options.numbers.limitIpPerDay, min: NUMBER_SETTINGS.limitIpPerDay.min, max: NUMBER_SETTINGS.limitIpPerDay.max },
+          { type: "number_input", action_id: "limitEmailPerDay", label: t.limitEmailPerDayLabel, initial_value: options.numbers.limitEmailPerDay, min: NUMBER_SETTINGS.limitEmailPerDay.min, max: NUMBER_SETTINGS.limitEmailPerDay.max },
+          { type: "number_input", action_id: "limitDomainPerDay", label: t.limitDomainPerDayLabel, initial_value: options.numbers.limitDomainPerDay, min: NUMBER_SETTINGS.limitDomainPerDay.min, max: NUMBER_SETTINGS.limitDomainPerDay.max },
+          { type: "text_input", action_id: "limitFreeMailDomains", label: t.limitFreeMailDomainsLabel, placeholder: t.limitFreeMailDomainsPlaceholder, multiline: true, initial_value: options.texts.limitFreeMailDomains },
+          { type: "number_input", action_id: "limitUtcOffsetMinutes", label: t.limitUtcOffsetMinutesLabel, initial_value: options.numbers.limitUtcOffsetMinutes, min: NUMBER_SETTINGS.limitUtcOffsetMinutes.min, max: NUMBER_SETTINGS.limitUtcOffsetMinutes.max },
+          { type: "text_input", action_id: "docCategoryValue", label: t.docCategoryValueLabel, placeholder: t.docCategoryValuePlaceholder, initial_value: options.texts.docCategoryValue },
+          { type: "text_input", action_id: "docUrl", label: t.docUrlLabel, placeholder: t.docUrlPlaceholder, initial_value: options.texts.docUrl },
+          { type: "text_input", action_id: "docSubject", label: t.docSubjectLabel, placeholder: d.docSubject, initial_value: options.texts.docSubject },
+          { type: "text_input", action_id: "docHeading", label: t.docHeadingLabel, placeholder: d.docHeading, initial_value: options.texts.docHeading },
+          { type: "text_input", action_id: "docBody", label: t.docBodyLabel, placeholder: d.docBody, multiline: true, initial_value: options.texts.docBody },
+          { type: "text_input", action_id: "docButtonLabel", label: t.docButtonLabelLabel, placeholder: d.docButtonLabel, initial_value: options.texts.docButtonLabel },
+          { type: "text_input", action_id: "docOptionalFields", label: t.docOptionalFieldsLabel, placeholder: t.docOptionalFieldsPlaceholder, initial_value: options.texts.docOptionalFields },
+          { type: "number_input", action_id: "retentionDays", label: t.retentionDaysLabel, initial_value: options.numbers.retentionDays, min: NUMBER_SETTINGS.retentionDays.min, max: NUMBER_SETTINGS.retentionDays.max },
         ],
       },
     ],
@@ -427,6 +525,50 @@ async function saveSettings(ctx: PluginContext, values: Record<string, unknown>)
         return { ...(await buildSettingsPage(ctx)), toast: { message: t.toastInvalidFields, type: "error" } };
       }
     }
+
+    const refuse = async (message: string) => ({
+      ...(await buildSettingsPage(ctx)),
+      toast: { message, type: "error" },
+    });
+    const numbers = {} as Record<NumberSetting, number>;
+    for (const name of NUMBER_SETTING_NAMES) {
+      const n = parseNumberSetting(name, values[name]);
+      const { min, max } = NUMBER_SETTINGS[name];
+      if (n === null) return refuse(t.toastInvalidNumber(t[`${name}Label`], min, max));
+      numbers[name] = n;
+    }
+    const textOf = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+    const docCategory = textOf(values.docCategoryValue);
+    if (docCategory) {
+      const lang = normalizeLang(await getStr(ctx, K.language, DEFAULT_LANG));
+      const fields = parseFields(textOf(values.fields), lang);
+      const select = fields.find((f) => f.type === "select") ?? fields.find((f) => f.name === "type");
+      if (values.autoresponder !== true) return refuse(t.toastDocNeedsAutoreply);
+      if (!isDocumentUrl(textOf(values.docUrl))) return refuse(t.toastInvalidDocUrl);
+      if (!select?.options?.includes(docCategory)) return refuse(t.toastDocUnknownCategory);
+      if (!splitNames(textOf(values.docOptionalFields)).every((n) => fields.some((f) => f.name === n))) {
+        return refuse(t.toastDocUnknownField);
+      }
+    }
+
+    // Schedule first: a saved retention period must never lack its task.
+    const wasOn = Boolean(await getStr(ctx, "settings:retentionDays"));
+    if (numbers.retentionDays > 0) {
+      if (!ctx.cron) return refuse(t.toastNoCron);
+      await ctx.cron.schedule(PURGE_TASK, { schedule: PURGE_SCHEDULE });
+      if (!wasOn) await ctx.kv.set(STATE_RETENTION_SINCE, new Date().toISOString());
+    }
+    for (const name of NUMBER_SETTING_NAMES) {
+      const isDefault = numbers[name] === NUMBER_SETTINGS[name].def;
+      await setStr(`settings:${name}`, isDefault ? "" : String(numbers[name]));
+    }
+    if (numbers.retentionDays === 0 && wasOn) {
+      await ctx.cron?.cancel(PURGE_TASK);
+      await ctx.kv.delete(STATE_RETENTION_SINCE);
+      await ctx.kv.delete(STATE_LAST_PURGE);
+    }
+    for (const name of TEXT_SETTING_NAMES) await setStr(`settings:${name}`, values[name]);
+    await setStr("settings:autoreplyOmitInput", values.autoreplyOmitInput === true ? "1" : "");
 
     await setStr(K.orgName, values.orgName);
     await setStr(K.logoUrl, values.logoUrl);
@@ -511,7 +653,13 @@ async function handleAdmin(routeCtx: SandboxedRouteContext, ctx: PluginContext) 
   return { blocks: [] };
 }
 
+async function handleCron(event: { name: string }, ctx: PluginContext) {
+  if (event.name !== PURGE_TASK) return;
+  await runPurge(ctx, (await loadOptions(ctx)).numbers.retentionDays, Date.now());
+}
+
 export default {
+  hooks: { cron: handleCron },
   routes: {
     submit: { public: true, handler: handleSubmit },
     config: { public: true, handler: handleConfig },

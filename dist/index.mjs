@@ -14,7 +14,10 @@ function cloudflareForm() {
 			label: "Form Submissions",
 			icon: "inbox"
 		}],
-		storage: { submissions: { indexes: ["createdAt"] } }
+		storage: {
+			submissions: { indexes: ["createdAt"] },
+			limits: { indexes: ["expiresAt"] }
+		}
 	};
 }
 export { cloudflareForm, cloudflareForm as default };

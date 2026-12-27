@@ -54,6 +54,10 @@ export function cloudflareForm(): PluginDescriptor {
       submissions: {
         indexes: ["createdAt"],
       },
+      // Submission counters (see src/limits.ts)
+      limits: {
+        indexes: ["expiresAt"],
+      },
     },
   };
 }
