@@ -103,6 +103,7 @@ describe("document requests", () => {
     ["the URL is not https", { docUrl: "http://example.com/a.pdf" }],
     ["the option does not exist", { docCategoryValue: "Brochures" }],
     ["the URL only works after repair", { docUrl: "https:example.com/a.pdf" }],
+    ["the URL contains a space", { docUrl: "https://example.com/my file.pdf" }],
     ["the URL holds a user name", { docUrl: "https://user@example.com/a.pdf" }],
     ["an optional field does not exist", { docOptionalFields: "subjcet" }],
     ["the email field is made optional", { docOptionalFields: "subject,email" }],
@@ -126,5 +127,10 @@ describe("document requests", () => {
     const s = setup();
     const over = { template: "custom", customHtml: '<a href="{{docUrl}}">{{docButtonLabel}}</a>', customText: "{{docUrl}}" };
     expect((await s.save({ ...DOC, ...over })).toast.type).toBe("success");
+  });
+
+  it("ignores a custom text that is never sent because there is no custom HTML", async () => {
+    const s = setup();
+    expect((await s.save({ ...DOC, template: "custom", customText: "{{heading}}" })).toast.type).toBe("success");
   });
 });

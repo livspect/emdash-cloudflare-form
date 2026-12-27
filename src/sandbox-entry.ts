@@ -554,8 +554,10 @@ async function saveSettings(ctx: PluginContext, values: Record<string, unknown>)
         return refuse(t.toastDocUnknownField);
       }
       // A custom template written for the other emails has no place for the link.
-      if (values.template === "custom") {
-        const templates = [textOf(values.customHtml), textOf(values.customText)].filter((s) => s !== "");
+      // Without custom HTML the built-in template is sent, so there is nothing to check.
+      const customHtml = textOf(values.customHtml);
+      if (values.template === "custom" && customHtml) {
+        const templates = [customHtml, textOf(values.customText)].filter((s) => s !== "");
         if (!templates.every((s) => s.includes("docUrl"))) return refuse(t.toastDocNeedsTemplateLink);
       }
     }

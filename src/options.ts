@@ -8,6 +8,7 @@
 
 import type { PluginContext } from "emdash/plugin";
 import { DEFAULT_FREE_MAIL_DOMAINS, DEFAULT_IP_WINDOW_MINUTES, type LimitConfig } from "./limits.js";
+import { domainKey } from "./rate-key.js";
 
 /** Number settings: allowed range and the value used when unset. */
 export const NUMBER_SETTINGS = {
@@ -70,7 +71,7 @@ export function isDomain(value: string): boolean {
 /** The document link goes into an email: https only, no credentials. */
 export function isDocumentUrl(value: string): boolean {
   // The value is mailed as typed, so refuse spellings that only new URL() repairs.
-  if (value.length > 2000 || !/^https:\/\/[^\s\\/]/.test(value)) return false;
+  if (value.length > 2000 || !/^https:\/\/[^\s\\/][^\s\\]*$/.test(value)) return false;
   try {
     const u = new URL(value);
     return u.protocol === "https:" && u.username === "" && u.password === "";
@@ -99,7 +100,7 @@ export async function loadOptions(ctx: PluginContext): Promise<Options> {
 }
 
 export function limitConfigOf({ numbers, texts }: Options): LimitConfig {
-  const domains = splitNames(texts.limitFreeMailDomains.toLowerCase());
+  const domains = splitNames(texts.limitFreeMailDomains.toLowerCase()).map(domainKey);
   return {
     ipPerWindow: numbers.limitIpPerWindow,
     ipWindowMinutes: numbers.limitIpWindowMinutes,

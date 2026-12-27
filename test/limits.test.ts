@@ -70,6 +70,12 @@ describe("submission limits", () => {
     expect(await s.submit({ email: "b@gmail.com" })).toEqual(refused);
   });
 
+  it("matches a shared domain with an international name", async () => {
+    const s = setup({ limitDomainPerDay: "1", limitFreeMailDomains: "日本語.example" });
+    expect((await s.submit({ email: "a@日本語.example" })).ok).toBe(true);
+    expect((await s.submit({ email: "b@日本語.example" })).ok).toBe(true);
+  });
+
   it("starts the day at the configured offset", async () => {
     vi.setSystemTime(new Date("2026-01-10T14:59:00Z")); // 23:59 in Japan
     const s = setup({ limitEmailPerDay: "1", limitUtcOffsetMinutes: "540" });

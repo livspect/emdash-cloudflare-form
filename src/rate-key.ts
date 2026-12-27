@@ -8,7 +8,7 @@
 const GMAIL_DOMAINS: ReadonlySet<string> = new Set(["gmail.com", "googlemail.com"]);
 
 /** One spelling per domain: no trailing dot, international names in ASCII. */
-function domainKey(domain: string): string {
+export function domainKey(domain: string): string {
   const d = domain.replace(/\.+$/, "");
   if (/^[\x00-\x7f]*$/.test(d)) return d;
   try {

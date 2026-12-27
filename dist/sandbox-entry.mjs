@@ -837,7 +837,7 @@ function isDomain(value) {
 }
 /** The document link goes into an email: https only, no credentials. */
 function isDocumentUrl(value) {
-	if (value.length > 2e3 || !/^https:\/\/[^\s\\/]/.test(value)) return false;
+	if (value.length > 2e3 || !/^https:\/\/[^\s\\/][^\s\\]*$/.test(value)) return false;
 	try {
 		const u = new URL(value);
 		return u.protocol === "https:" && u.username === "" && u.password === "";
@@ -866,7 +866,7 @@ async function loadOptions(ctx) {
 	};
 }
 function limitConfigOf({ numbers, texts }) {
-	const domains = splitNames(texts.limitFreeMailDomains.toLowerCase());
+	const domains = splitNames(texts.limitFreeMailDomains.toLowerCase()).map(domainKey);
 	return {
 		ipPerWindow: numbers.limitIpPerWindow,
 		ipWindowMinutes: numbers.limitIpWindowMinutes,
@@ -1604,8 +1604,9 @@ async function saveSettings(ctx, values) {
 			const emailField = fields.find((f) => f.type === "email");
 			if (!emailField) return refuse(t.toastDocNeedsEmail);
 			if (!splitNames(textOf(values.docOptionalFields)).every((n) => fields.some((f) => f.name === n) && n !== emailField.name)) return refuse(t.toastDocUnknownField);
-			if (values.template === "custom") {
-				if (![textOf(values.customHtml), textOf(values.customText)].filter((s) => s !== "").every((s) => s.includes("docUrl"))) return refuse(t.toastDocNeedsTemplateLink);
+			const customHtml = textOf(values.customHtml);
+			if (values.template === "custom" && customHtml) {
+				if (![customHtml, textOf(values.customText)].filter((s) => s !== "").every((s) => s.includes("docUrl"))) return refuse(t.toastDocNeedsTemplateLink);
 			}
 		}
 		if (!splitNames(textOf(values.limitFreeMailDomains)).every(isDomain)) return refuse(t.toastInvalidDomains);
