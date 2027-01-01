@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { vi } from "vitest";
-import plugin from "../src/sandbox-entry";
+import cloudflare from "../src/sandbox-entry";
 
 type Row = Record<string, unknown>;
 
@@ -56,7 +56,7 @@ export const BASE_VALUES = {
   fields: JSON.stringify(FIELDS),
 };
 
-export function setup(settings: Record<string, string> = {}, { cron = true } = {}) {
+export function setup(settings: Record<string, string> = {}, { cron = true, plugin = cloudflare as Pick<typeof cloudflare, "hooks" | "routes"> } = {}) {
   const kv = new Map<string, unknown>(
     Object.entries({
       language: "en",

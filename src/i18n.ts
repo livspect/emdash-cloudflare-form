@@ -130,12 +130,20 @@ export interface AdminMessages {
   /** Status line for the Turnstile secret (secret inputs can't show values). */
   turnstileStatusSet: string;
   turnstileStatusMissing: string;
+  /** The same where the secret can only be set on the Worker. */
+  turnstileStatusMissingEnv: string;
 
   submissionsTitle: string;
   colReceivedAt: string;
   colCategory: string;
   colName: string;
   colEmail: string;
+  /** Results of the two emails, where they are recorded. */
+  colNotification: string;
+  colAutoreply: string;
+  resultSent: string;
+  resultFailed: string;
+  resultNone: string;
 }
 
 export interface EmailMessages {
@@ -277,12 +285,19 @@ const en: Locale = {
     turnstileStatusSet: "Turnstile secret key: configured.",
     turnstileStatusMissing:
       "Turnstile secret key: not configured — submissions are rejected until it is set.",
+    turnstileStatusMissingEnv:
+      "Turnstile secret key: not configured — set TURNSTILE_SECRET_KEY as a Worker secret. Submissions are rejected until then.",
 
     submissionsTitle: "Form Submissions",
     colReceivedAt: "Received at",
     colCategory: "Category",
     colName: "Name",
     colEmail: "Email",
+    colNotification: "Notification",
+    colAutoreply: "Auto-reply",
+    resultSent: "Sent",
+    resultFailed: "Failed",
+    resultNone: "None",
   },
   email: {
     htmlLang: "en",
@@ -428,12 +443,19 @@ const ja: Locale = {
 
     turnstileStatusSet: "Turnstile シークレットキー: 設定済み",
     turnstileStatusMissing: "Turnstile シークレットキー: 未設定 — 設定するまでフォーム送信は受け付けられません",
+    turnstileStatusMissingEnv:
+      "Turnstileのシークレットキーが未設定です。Workerのシークレット「TURNSTILE_SECRET_KEY」に設定するまで、お問い合わせフォームから送信できません。",
 
     submissionsTitle: "お問い合わせ送信履歴",
     colReceivedAt: "受信日時",
     colCategory: "種別",
     colName: "お名前",
     colEmail: "メール",
+    colNotification: "通知",
+    colAutoreply: "自動返信",
+    resultSent: "送信済",
+    resultFailed: "送信失敗",
+    resultNone: "なし",
   },
   email: {
     htmlLang: "ja",

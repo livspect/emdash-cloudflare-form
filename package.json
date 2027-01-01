@@ -1,6 +1,6 @@
 {
   "name": "@livspect/emdash-cloudflare-form",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "EmDash CMS plugin: a contact/inquiry form backend with Cloudflare Turnstile spam protection and branded HTML email notifications delivered via the native Cloudflare Email Sending Workers binding. Flexible fields, configurable branding, submission storage.",
   "type": "module",
   "main": "dist/index.mjs",
@@ -13,6 +13,10 @@
     "./sandbox": {
       "import": "./dist/sandbox-entry.mjs",
       "types": "./dist/sandbox-entry.d.mts"
+    },
+    "./core": {
+      "import": "./dist/core.mjs",
+      "types": "./dist/core.d.mts"
     }
   },
   "files": [
@@ -21,10 +25,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown src/index.ts src/sandbox-entry.ts --format esm --dts --clean",
-    "dev": "tsdown src/index.ts src/sandbox-entry.ts --format esm --dts --watch",
+    "build": "tsdown src/index.ts src/sandbox-entry.ts src/core.ts --format esm --dts --clean",
+    "dev": "tsdown src/index.ts src/sandbox-entry.ts src/core.ts --format esm --dts --watch",
     "typecheck": "tsc --noEmit",
-    "prepare": "tsdown src/index.ts src/sandbox-entry.ts --format esm --dts --clean",
+    "prepare": "tsdown src/index.ts src/sandbox-entry.ts src/core.ts --format esm --dts --clean",
     "prepublishOnly": "pnpm build",
     "test": "vitest run"
   },
