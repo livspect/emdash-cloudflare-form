@@ -104,10 +104,12 @@ function shell(lang: Lang, brand: BrandConfig, preheader: string, inner: string)
     .map((l) => escapeHtml(l))
     .join("<br>");
   const siteLink = brand.siteUrl
-    ? `<br><a href="${escapeHtml(brand.siteUrl)}" style="color:${accent};text-decoration:none;">${escapeHtml(
+    ? `<a href="${escapeHtml(brand.siteUrl)}" style="color:${accent};text-decoration:none;">${escapeHtml(
         brand.siteUrl.replace(/^https?:\/\//, ""),
       )}</a>`
     : "";
+  // Only the parts that are set: an empty one would leave a blank line.
+  const footer = [footerLines, siteLink, escapeHtml(loc.email.autoFooterNote)].filter(Boolean).join("<br>");
   return `<!doctype html><html lang="${escapeHtml(loc.email.htmlLang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f1f5f9;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f1f5f9;">${escapeHtml(preheader)}</div>
@@ -119,7 +121,7 @@ ${logo}<span style="display:inline-block;vertical-align:middle;margin-left:${log
 </td></tr>
 ${inner}
 <tr><td style="padding:18px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-family:${font};font-size:12px;line-height:1.8;">
-${footerLines}${siteLink}<br>${escapeHtml(loc.email.autoFooterNote)}
+${footer}
 </td></tr>
 </table>
 </td></tr></table></body></html>`;
