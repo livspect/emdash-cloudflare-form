@@ -90,3 +90,13 @@ it("shows the transport's own text and no binding field", async () => {
   expect(page).toContain("Key: set");
   expect(page).not.toContain("bindingName");
 });
+
+it("shows no result for submissions stored without one", async () => {
+  const s = form();
+  await s.submissions.put("old", { submitterName: "Earlier", createdAt: "2026-01-01T00:00:00.000Z" });
+  await s.submit();
+  const page = await s.submissionsPage();
+  const rows = page.blocks.find((b: any) => b.type === "table").rows;
+  expect(rows.find((r: any) => r.name === "Earlier")).toMatchObject({ notification: "", autoreply: "" });
+  expect(rows.find((r: any) => r.name === "Visitor")).toMatchObject({ notification: "Sent", autoreply: "Sent" });
+});

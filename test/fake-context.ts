@@ -119,6 +119,7 @@ export function setup(settings: Record<string, string> = {}, { cron = true, plug
       ),
     config: () => call("config", {}),
     open: () => call("admin", { type: "page_load", page: "/settings" }),
+    submissionsPage: () => call("admin", { type: "page_load", page: "/submissions" }),
     save: (over: Record<string, unknown> = {}) =>
       call("admin", { type: "form_submit", action_id: "save_settings", values: { ...BASE_VALUES, ...over } }),
     runCron: (name = "purge") => (plugin.hooks.cron.handler as (e: unknown, c: unknown) => Promise<void>)({ name }, ctx),

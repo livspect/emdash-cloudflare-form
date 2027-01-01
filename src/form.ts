@@ -633,8 +633,9 @@ async function saveSettings(transport: FormTransport, ctx: PluginContext, values
 async function buildSubmissionsPage(transport: FormTransport, ctx: PluginContext) {
   const cfg = await loadConfig(ctx, transport);
   const t = getLocale(cfg.lang).admin;
+  // Blank for submissions stored without results, such as those of an earlier version.
   const resultLabel = (v: unknown) =>
-    v === "sent" ? t.resultSent : v === "failed" ? t.resultFailed : t.resultNone;
+    v === "sent" ? t.resultSent : v === "failed" ? t.resultFailed : v === "none" ? t.resultNone : "";
   let rows: Array<Record<string, unknown>> = [];
   try {
     const result = await ctx.storage.submissions!.query({ orderBy: { createdAt: "desc" }, limit: 100 });
