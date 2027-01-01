@@ -388,8 +388,11 @@ function shell(lang, brand, preheader, inner) {
 	const accent = brand.brandColor || "#1675b9";
 	const font = fontOf(brand);
 	const logo = brand.logoUrl ? `<img src="${escapeHtml(brand.logoUrl)}" width="34" height="34" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:6px;background:#ffffff;" />` : "";
-	const footerLines = (brand.footer || "").split("\n").map((l) => escapeHtml(l)).join("<br>");
-	const siteLink = brand.siteUrl ? `<br><a href="${escapeHtml(brand.siteUrl)}" style="color:${accent};text-decoration:none;">${escapeHtml(brand.siteUrl.replace(/^https?:\/\//, ""))}</a>` : "";
+	const footer = [
+		(brand.footer || "").split("\n").map((l) => escapeHtml(l)).join("<br>"),
+		brand.siteUrl ? `<a href="${escapeHtml(brand.siteUrl)}" style="color:${accent};text-decoration:none;">${escapeHtml(brand.siteUrl.replace(/^https?:\/\//, ""))}</a>` : "",
+		escapeHtml(loc.email.autoFooterNote)
+	].filter(Boolean).join("<br>");
 	return `<!doctype html><html lang="${escapeHtml(loc.email.htmlLang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f1f5f9;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f1f5f9;">${escapeHtml(preheader)}</div>
@@ -401,7 +404,7 @@ ${logo}<span style="display:inline-block;vertical-align:middle;margin-left:${log
 </td></tr>
 ${inner}
 <tr><td style="padding:18px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-family:${font};font-size:12px;line-height:1.8;">
-${footerLines}${siteLink}<br>${escapeHtml(loc.email.autoFooterNote)}
+${footer}
 </td></tr>
 </table>
 </td></tr></table></body></html>`;
@@ -588,6 +591,45 @@ function renderEmail(templateId, input, custom) {
 		};
 	}
 	return (templateId && TEMPLATES[templateId] || branded)(input);
+}
+// src/datetime.ts
+const DEFAULT_ZONE = {
+	en: "UTC",
+	ja: "Asia/Tokyo"
+};
+/** The time zone in the general settings of the site. */
+async function siteTimeZone() {
+	try {
+		const { getSiteSetting } = await import("emdash");
+		return await getSiteSetting("timezone");
+	} catch {
+		return;
+	}
+}
+function formatter(lang, timeZone) {
+	return new Intl.DateTimeFormat(lang, {
+		year: "numeric",
+		month: lang === "ja" ? "long" : "short",
+		day: "numeric",
+		hour: "numeric",
+		minute: "2-digit",
+		timeZone
+	});
+}
+/** "2027年1月2日 4:57" or "Jan 2, 2027, 4:57 AM"; a time in UTC says so. */
+function formatDateTime(iso, lang, timeZone) {
+	if (typeof iso !== "string") return "";
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return iso;
+	let format;
+	try {
+		format = formatter(lang, timeZone || DEFAULT_ZONE[lang]);
+	} catch {
+		format = formatter(lang, DEFAULT_ZONE[lang]);
+	}
+	const text = format.format(date).replace(/\u202f/g, " ");
+	if (format.resolvedOptions().timeZone !== "UTC") return text;
+	return lang === "ja" ? `${text}（UTC）` : `${text} UTC`;
 }
 // src/rate-key.ts
 /**
@@ -1265,9 +1307,13 @@ async function retentionStatus(ctx, days, lang) {
 		title: t.retentionStaleTitle,
 		description: t.retentionStaleBody
 	}];
+	if (!lastRun) return [{
+		type: "section",
+		text: t.retentionNotRun
+	}];
 	return [{
 		type: "section",
-		text: lastRun ? t.retentionLastRun(lastRun) : t.retentionNotRun
+		text: t.retentionLastRun(formatDateTime(lastRun, lang, await siteTimeZone()))
 	}];
 }
 async function buildSettingsPage(transport, ctx) {
@@ -1702,8 +1748,10 @@ async function saveSettings(transport, ctx, values) {
 	}
 }
 async function buildSubmissionsPage(transport, ctx) {
-	const t = getLocale((await loadConfig(ctx, transport)).lang).admin;
+	const cfg = await loadConfig(ctx, transport);
+	const t = getLocale(cfg.lang).admin;
 	const resultLabel = (v) => v === "sent" ? t.resultSent : v === "failed" ? t.resultFailed : v === "none" ? t.resultNone : "";
+	const timeZone = await siteTimeZone();
 	let rows = [];
 	try {
 		rows = ((await ctx.storage.submissions.query({
@@ -1712,7 +1760,7 @@ async function buildSubmissionsPage(transport, ctx) {
 		})).items ?? []).map((item) => {
 			const d = item.data ?? {};
 			return {
-				createdAt: d.createdAt ?? "",
+				createdAt: formatDateTime(d.createdAt, cfg.lang, timeZone),
 				category: d.category ?? "",
 				name: d.submitterName ?? "",
 				email: d.submitterEmail ?? "",
@@ -1735,7 +1783,7 @@ async function buildSubmissionsPage(transport, ctx) {
 			{
 				key: "createdAt",
 				label: t.colReceivedAt,
-				format: "datetime"
+				format: "text"
 			},
 			{
 				key: "category",
@@ -1796,4 +1844,4 @@ function createFormPlugin(transport) {
 		}
 	};
 }
-export { parseFrom as n, getLocale as r, createFormPlugin as t };
+export { getLocale as a, siteTimeZone as i, parseFrom as n, formatDateTime as r, createFormPlugin as t };

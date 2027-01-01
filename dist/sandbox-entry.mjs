@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { n as parseFrom, r as getLocale, t as createFormPlugin } from "./form-c6a23ec2.mjs";
+import { a as getLocale, n as parseFrom, t as createFormPlugin } from "./form-b030efea.mjs";
 // src/sandbox-entry.ts
 const DEFAULT_BINDING = "EMAIL";
 const KV_BINDING = "settings:bindingName";
