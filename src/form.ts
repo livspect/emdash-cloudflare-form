@@ -495,6 +495,7 @@ async function buildSettingsPage(transport: FormTransport, ctx: PluginContext) {
 async function saveSettings(transport: FormTransport, ctx: PluginContext, values: Record<string, unknown>) {
   // Persist the language first so validation errors and the re-rendered page
   // reflect the (possibly) newly selected language.
+  const shownLang = normalizeLang(await getStr(ctx, K.language, DEFAULT_LANG));
   if (typeof values.language === "string") {
     await ctx.kv.set(K.language, normalizeLang(values.language));
   }
@@ -525,6 +526,10 @@ async function saveSettings(transport: FormTransport, ctx: PluginContext, values
         return { ...(await buildSettingsPage(transport, ctx)), toast: { message: t.toastInvalidFields, type: "error" } };
       }
     }
+
+    // A text that is still the default is not stored, so it follows the language.
+    const shown = getLocale(shownLang).defaults;
+    const unlessDefault = (v: unknown, def: string) => (typeof v === "string" && v.trim() === def ? "" : v);
 
     const refuse = async (message: string) => ({
       ...(await buildSettingsPage(transport, ctx)),
@@ -571,7 +576,7 @@ async function saveSettings(transport: FormTransport, ctx: PluginContext, values
     for (const name of TEXT_SETTING_NAMES) await setStr(`settings:${name}`, values[name]);
     await setStr("settings:autoreplyOmitInput", values.autoreplyOmitInput === true ? "1" : "");
 
-    await setStr(K.orgName, values.orgName);
+    await setStr(K.orgName, unlessDefault(values.orgName, shown.orgName));
     await setStr(K.logoUrl, values.logoUrl);
     await setStr(K.brandColor, values.brandColor);
     await setStr(K.fontFamily, values.fontFamily);
@@ -581,13 +586,13 @@ async function saveSettings(transport: FormTransport, ctx: PluginContext, values
     await setStr(K.toEmails, values.toEmails);
     await transport.saveSettings?.(ctx, values);
     await setStr(K.turnstileSiteKey, values.turnstileSiteKey);
-    await setStr(K.notifySubject, values.notifySubject);
-    await setStr(K.autoresponderSubject, values.autoresponderSubject);
+    await setStr(K.notifySubject, unlessDefault(values.notifySubject, shown.notifySubject));
+    await setStr(K.autoresponderSubject, unlessDefault(values.autoresponderSubject, shown.autoresponderSubject));
     await setStr(K.template, values.template);
     await setStr(K.customHtml, values.customHtml);
     await setStr(K.customText, values.customText);
     await setStr(K.confirmMessage, values.confirmMessage);
-    await setStr(K.fields, values.fields);
+    await setStr(K.fields, unlessDefault(values.fields, JSON.stringify(defaultFields(shownLang), null, 2)));
     // toggle → "1" / ""
     if (values.autoresponder === true) await ctx.kv.set(K.autoresponder, "1");
     else await ctx.kv.delete(K.autoresponder);
