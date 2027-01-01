@@ -2,7 +2,7 @@
 function cloudflareForm() {
 	return {
 		id: "cf-form",
-		version: "1.2.0",
+		version: "1.3.0",
 		format: "standard",
 		entrypoint: "@livspect/emdash-cloudflare-form/sandbox",
 		adminPages: [{
