@@ -24,6 +24,7 @@
 import type { PluginContext, SandboxedPlugin, SandboxedRouteContext, SandboxedRequest } from "emdash/plugin";
 import { env as cfEnv } from "cloudflare:workers";
 import { renderEmail, type BrandConfig, type DocumentReply, type RenderInput } from "./templates.js";
+import { formatDateTime, siteTimeZone } from "./datetime.js";
 import { clearLimits, limitsEnabled, pruneLimits, takeSubmission } from "./limits.js";
 import {
   isDocumentUrl,
@@ -412,7 +413,8 @@ async function retentionStatus(ctx: PluginContext, days: number, lang: Lang) {
       { type: "banner", variant: "alert", title: t.retentionStaleTitle, description: t.retentionStaleBody },
     ];
   }
-  return [{ type: "section", text: lastRun ? t.retentionLastRun(lastRun) : t.retentionNotRun }];
+  if (!lastRun) return [{ type: "section", text: t.retentionNotRun }];
+  return [{ type: "section", text: t.retentionLastRun(formatDateTime(lastRun, lang, await siteTimeZone())) }];
 }
 
 async function buildSettingsPage(transport: FormTransport, ctx: PluginContext) {
@@ -636,13 +638,14 @@ async function buildSubmissionsPage(transport: FormTransport, ctx: PluginContext
   // Blank for submissions stored without results, such as those of an earlier version.
   const resultLabel = (v: unknown) =>
     v === "sent" ? t.resultSent : v === "failed" ? t.resultFailed : v === "none" ? t.resultNone : "";
+  const timeZone = await siteTimeZone();
   let rows: Array<Record<string, unknown>> = [];
   try {
     const result = await ctx.storage.submissions!.query({ orderBy: { createdAt: "desc" }, limit: 100 });
     rows = (result.items ?? []).map((item: { id: string; data: unknown }) => {
       const d = (item.data ?? {}) as Record<string, unknown>;
       return {
-        createdAt: d.createdAt ?? "",
+        createdAt: formatDateTime(d.createdAt, cfg.lang, timeZone),
         category: d.category ?? "",
         name: d.submitterName ?? "",
         email: d.submitterEmail ?? "",
@@ -662,7 +665,7 @@ async function buildSubmissionsPage(transport: FormTransport, ctx: PluginContext
         type: "table",
         blockId: "submissions-table",
         columns: [
-          { key: "createdAt", label: t.colReceivedAt, format: "datetime" },
+          { key: "createdAt", label: t.colReceivedAt, format: "text" },
           { key: "category", label: t.colCategory, format: "text" },
           { key: "name", label: t.colName, format: "text" },
           { key: "email", label: t.colEmail, format: "text" },
