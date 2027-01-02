@@ -48,3 +48,18 @@ it("keeps texts that were changed or saved before", async () => {
   expect(s.kv.get("settings:autoresponderSubject")).toBe("Thanks");
   expect(JSON.parse(s.kv.get("settings:fields") as string)).toHaveLength(JSON.parse(values.fields).length);
 });
+
+// A reply time is the site's promise to make, so the defaults must not contain one.
+it.each(["ja", "en"])("does not promise a reply time in the default auto-reply (%s)", async (language) => {
+  for (const omitInput of [false, true]) {
+    const s = setup({ language, ...(omitInput ? { autoreplyOmitInput: "1" } : {}) });
+    await s.submit();
+    const reply = s.send.mock.calls[1]![0];
+    expect(reply.to).toBe("visitor@example.com");
+    const intro = language === "ja" ? "内容を確認のうえ、担当者よりご連絡いたします。" : "A member of our team will review it and get back to you.";
+    for (const body of [reply.html, reply.text]) {
+      expect(body).toContain(intro);
+      expect(body).not.toMatch(/営業日|business day/);
+    }
+  }
+});
