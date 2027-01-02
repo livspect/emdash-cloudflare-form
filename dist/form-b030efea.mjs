@@ -112,14 +112,14 @@ const LOCALES = {
 			inquiryContentLabel: "Message",
 			greeting: (name) => `Dear ${name},`,
 			notifySubLabel: (category, name) => name ? `${category} / ${name}` : category,
-			autoreplyBodyHtml: "Thank you for contacting us. We have received your inquiry with the details below. A member of our team will get back to you <strong>within 2 business days</strong>.",
+			autoreplyBodyHtml: "Thank you for contacting us. We have received your inquiry with the details below. A member of our team will review it and get back to you.",
 			autoreplyBodyText: [
 				"Thank you for contacting us.",
-				"We have received your inquiry with the details below. A member of our team will get back to you within 2 business days.",
+				"We have received your inquiry with the details below. A member of our team will review it and get back to you.",
 				""
 			],
-			autoreplyBodyHtmlNoInput: "Thank you for contacting us. We have received your inquiry. A member of our team will get back to you <strong>within 2 business days</strong>.",
-			autoreplyBodyTextNoInput: ["Thank you for contacting us.", "We have received your inquiry. A member of our team will get back to you within 2 business days."],
+			autoreplyBodyHtmlNoInput: "Thank you for contacting us. We have received your inquiry. A member of our team will review it and get back to you.",
+			autoreplyBodyTextNoInput: ["Thank you for contacting us.", "We have received your inquiry. A member of our team will review it and get back to you."],
 			notifyIntroText: "A new inquiry has been received.",
 			preheaderNew: "New inquiry",
 			preheaderReceived: "We have received your inquiry"
@@ -285,14 +285,14 @@ const LOCALES = {
 			inquiryContentLabel: "お問い合わせ内容",
 			greeting: (name) => `${name} 様`,
 			notifySubLabel: (category, name) => name ? `${category} ／ ${name} 様` : category,
-			autoreplyBodyHtml: "このたびはお問い合わせいただき、誠にありがとうございます。以下の内容で受け付けいたしました。担当者より<strong>2営業日以内</strong>にご返信いたします。",
+			autoreplyBodyHtml: "このたびはお問い合わせいただき、誠にありがとうございます。以下の内容でお問い合わせを受け付けました。内容を確認のうえ、担当者よりご連絡いたします。",
 			autoreplyBodyText: [
 				"このたびはお問い合わせいただき、誠にありがとうございます。",
-				"以下の内容で受け付けいたしました。担当者より2営業日以内にご返信いたします。",
+				"以下の内容でお問い合わせを受け付けました。内容を確認のうえ、担当者よりご連絡いたします。",
 				""
 			],
-			autoreplyBodyHtmlNoInput: "このたびはお問い合わせいただき、誠にありがとうございます。お問い合わせを受け付けいたしました。担当者より<strong>2営業日以内</strong>にご返信いたします。",
-			autoreplyBodyTextNoInput: ["このたびはお問い合わせいただき、誠にありがとうございます。", "お問い合わせを受け付けいたしました。担当者より2営業日以内にご返信いたします。"],
+			autoreplyBodyHtmlNoInput: "このたびはお問い合わせいただき、誠にありがとうございます。お問い合わせを受け付けました。内容を確認のうえ、担当者よりご連絡いたします。",
+			autoreplyBodyTextNoInput: ["このたびはお問い合わせいただき、誠にありがとうございます。", "お問い合わせを受け付けました。内容を確認のうえ、担当者よりご連絡いたします。"],
 			notifyIntroText: "新しいお問い合わせがありました。",
 			preheaderNew: "新しいお問い合わせ",
 			preheaderReceived: "お問い合わせを受け付けました"
