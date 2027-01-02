@@ -47,7 +47,7 @@ land in a new major version, so `^1.0.0` picks up every 1.x fix and feature.
 
 | Plugin | EmDash (`peerDependencies`) | Tested on |
 |---|---|---|
-| 1.1.x | `>=1.8.0 <2.0.0` | 1.8.0 (typecheck / tests / build) |
+| 1.1.x – 1.3.x | `>=1.8.0 <2.0.0` | 1.8.0 (typecheck / tests / build) |
 | 1.0.x | `>=0.19.0 <2.0.0` | 0.27.0, 1.4.0 (published on npm as `@livspect/emdash-cloudflare-form`) |
 | 0.7.x | `>=0.19.0 <2.0.0` | 0.27.0, 1.4.0 (GitHub install only) |
 | 0.6.x | `>=0.19.0` | 0.27.0 |
@@ -290,10 +290,24 @@ Minimal example:
 
 1. `submit` verifies the Turnstile token, validates fields, stores the
    submission, then sends the owner notification (required) and the submitter
-   auto-reply (best-effort) via `env.EMAIL.send`.
+   auto-reply (best-effort) via `env.EMAIL.send` (`src/sandbox-entry.ts`).
 2. Email HTML/text is rendered by the selected template in `src/templates.ts`.
 3. Settings live in the plugin KV; submissions and limit counters in plugin
    storage.
+
+## Other email services
+
+Since 1.3.0 the form is separate from the email service. A package that sends
+through another one can build the same form with its own transport:
+
+```ts
+import { createFormPlugin } from "@livspect/emdash-cloudflare-form/core";
+
+export default createFormPlugin({ open: async (ctx) => async (mail) => { /* send */ } });
+```
+
+`src/transport.ts` describes the options. Sites that use this plugin as it is
+need no change. Exports of `/core` may change in a minor version.
 
 ## Releasing
 
